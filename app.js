@@ -1,5 +1,5 @@
-import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js?v=202612271545';
-import { StreetView } from './bilder.js?v=202612271545';
+import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js?v=202612271546';
+import { StreetView } from './bilder.js?v=202612271546';
 
 const L = window.L, $ = id => document.getElementById(id);
 const RADIEN = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 75, 100, 150];
@@ -256,8 +256,8 @@ function auswertung() {
     const art = beste === schlechteste ? '' : i === beste ? 'gut' : i === schlechteste ? 'schlecht' : '';
     const li = el('li', null, art), text = el('div');
     text.append(el('b', `${i + 1}. ${x.tipp ? meter(x.meter) : 'Zeit um'}`),
-      el('span', x.tipp ? `${zahl.format(x.punkte)} Punkte, ${dauer(x.zeit)}` : '0 Punkte'));
-    if (art) text.append(el('em', art === 'gut' ? 'Am besten' : 'Am schlechtesten'));
+      el('span', `${zahl.format(x.punkte)} Punkte`));
+    if (art) text.append(el('em', art === 'gut' ? 'Beste' : 'Schlechteste'));
     li.append(text, links(x)); return li;
   }));
   $('liste').scrollTop = 0;
@@ -286,7 +286,7 @@ $('los').onclick = starte;
 async function beginn() {
   $('los').disabled = true;
   try {
-    const r = await fetch('data/gebiete.json?v=202612271545');
+    const r = await fetch('data/gebiete.json?v=202612271546');
     if (!r.ok) throw 0;
     alle = await r.json();
   } catch { $('fehler').textContent = 'Die Gebiete konnten nicht geladen werden. Lade die Seite neu.'; $('fehler').hidden = false; return; }
