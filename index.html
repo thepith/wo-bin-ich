@@ -11,9 +11,9 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="stil.css?v=202612271508">
+<link rel="stylesheet" href="stil.css?v=202612271523">
 <script defer src="vendor/leaflet.js"></script>
-<script type="module" src="app.js?v=202612271508"></script>
+<script type="module" src="app.js?v=202612271523"></script>
 </head>
 <body>
 
@@ -44,15 +44,6 @@
     </div>
   </section>
 
-  <section>
-    <h2 id="qt">Bilder</h2>
-    <div class="wahl2" role="group" aria-labelledby="qt">
-      <button type="button" data-quelle="google">Street View</button>
-      <button type="button" data-quelle="frei">Freie Bilder</button>
-    </div>
-    <p class="leise" id="qtext"></p>
-  </section>
-
   <p id="fehler" role="alert" hidden></p>
   <button id="los" class="haupt" type="button">Spiel starten</button>
 
@@ -60,22 +51,17 @@
 
 <div id="spiel" hidden>
   <div id="bild">
-    <canvas id="rund" tabindex="0" aria-label="Rundblick, ziehen zum Umsehen"></canvas>
-    <div id="foto" hidden></div>
-    <div id="google" hidden></div>
+    <div id="google"></div>
     <p id="laden" role="status">Suche ein Bild …</p>
   </div>
   <header>
-    <div class="schild"><b id="rnr"></b><span id="rgebiet"></span></div>
+    <div class="schild"><b><i id="rnr"></i><i id="zeit" role="timer" aria-label="Zeit in dieser Runde">0:00</i></b><span id="rgebiet"></span></div>
     <button id="ende" type="button">Beenden</button>
   </header>
   <div id="fuss">
-    <div id="urheber"></div>
     <div class="knoepfe">
-      <button id="zurueck" type="button" aria-label="Ein Bild zurück">←</button>
-      <button id="vor" type="button" aria-label="Ein Bild weiter">→</button>
-      <button id="anfang" type="button" hidden>Zum Start</button>
-      <button id="anderes" type="button">Anderes Bild</button>
+      <button id="anfang" type="button">Zum Start</button>
+      <button id="anderes" type="button">Street View lädt nicht</button>
       <button id="aufkarte" type="button" class="haupt">Karte</button>
     </div>
   </div>
@@ -87,7 +73,7 @@
     </div>
     <div id="ergebnis" hidden>
       <p><b id="abstand"></b> <span id="pkt"></span></p>
-      <a id="ansehen" target="_blank" rel="noopener">Bild im Original</a>
+      <a id="ansehen" target="_blank" rel="noopener">In Google Maps</a>
       <button id="weiter" type="button" class="haupt"></button>
     </div>
   </div>

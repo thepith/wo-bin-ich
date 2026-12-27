@@ -70,12 +70,6 @@ export function kachel([lon, lat], z) {
   return [Math.floor((lon + 180) / 360 * n), Math.floor((0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n)];
 }
 
-export function kacheln(b, z) {
-  const [x0, y0] = kachel([b[0], b[3]], z), [x1, y1] = kachel([b[2], b[1]], z), aus = [];
-  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) aus.push([z, x, y]);
-  return aus;
-}
-
 // Kleiner Leser für Mapbox Vector Tiles: { schicht: [{ eig, punkte: [[lon, lat]], linien }] }
 export function liesKachel(puffer, z, x, y) {
   const d = new Uint8Array(puffer), text = new TextDecoder(), aus = {};
@@ -140,30 +134,6 @@ export function liesKachel(puffer, z, x, y) {
   return aus;
 }
 
-function zurLinie([lon, lat], linie) { // Meter vom Punkt zur Linie
-  const kx = 111320 * Math.cos(lat * RAD), ky = 111200;
-  let min = Infinity;
-  for (let i = 1; i < linie.length; i++) {
-    const ax = (linie[i - 1][0] - lon) * kx, ay = (linie[i - 1][1] - lat) * ky;
-    const dx = (linie[i][0] - lon) * kx - ax, dy = (linie[i][1] - lat) * ky - ay;
-    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
-    min = Math.min(min, Math.hypot(ax + t * dx, ay + t * dy));
-  }
-  return min;
-}
-
-// Autobahn (samt Auffahrt), wenn sie höchstens 35 m entfernt und näher als jede andere Straße ist.
-// Bilder von Brücken darüber oder Wegen daneben bleiben so erhalten.
-export function aufAutobahn(pt, strassen) {
-  let bahn = Infinity, andere = Infinity;
-  for (const { eig, linien } of strassen) {
-    if (eig.rail) continue;
-    const d = Math.min(...linien.map(l => zurLinie(pt, l)));
-    if (eig.kind === 'motorway') bahn = Math.min(bahn, d); else andere = Math.min(andere, d);
-  }
-  return bahn <= 35 && bahn < andere;
-}
-
 export function flaeche(g) { // km²
   if (g.mitte) return Math.PI * g.km ** 2;
   let summe = 0;
@@ -174,23 +144,4 @@ export function flaeche(g) { // km²
     summe += (nr ? -1 : 1) * Math.abs(f / 2) * kx * 111.2;
   });
   return summe;
-}
-
-// Gleichmäßig über die Fläche: Es zählt, wo der Zufallspunkt landet, nicht wie viele Bilder ein Ort hat.
-// felder: [{ ort, pano }]; meiden: [{ ort, meter, alt }] (schon gezeigte Stellen, alt = früheres Spiel)
-export function naechstesFeld(felder, ziel, meiden, panoMeter) {
-  let frei = [];
-  // Wird es eng, zuerst bei früheren Spielen nachgeben, dann erst bei den Runden dieses Spiels
-  const verhaeltnis = k => { const n = [Infinity, Infinity]; for (const m of meiden) n[+!!m.alt] = Math.min(n[+!!m.alt], abstand(m.ort, k.ort) / m.meter); return n; };
-  const naehe = felder.map(verhaeltnis);
-  for (const f of [1, 0.6, 0.36, 0.2, 0.05]) for (const alt of [1, 0.6, 0.3, 0.1, 0])
-    if (!frei.length) frei = felder.filter((k, i) => naehe[i][0] >= f && naehe[i][1] >= alt);
-  if (!frei.length) frei = felder;
-  let nah = null, nahPano = null, d1 = Infinity, d2 = panoMeter;
-  for (const k of frei) {
-    const d = abstand(k.ort, ziel);
-    if (d < d1) { d1 = d; nah = k; }
-    if (k.pano && d < d2) { d2 = d; nahPano = k; }
-  }
-  return nahPano || nah;
 }

@@ -1,15 +1,15 @@
-import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js?v=202612271508';
-import { panoramax, autobahn, Sucher, StreetView } from './bilder.js?v=202612271508';
-import { Rundblick, ladeBild } from './rundblick.js?v=202612271508';
+import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js?v=202612271523';
+import { StreetView } from './bilder.js?v=202612271523';
 
 const L = window.L, $ = id => document.getElementById(id);
 const RADIEN = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 75, 100, 150];
 const zahl = new Intl.NumberFormat('de-DE');
 const meter = m => m < 1000 ? `${Math.round(m)} m` : `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: m < 1e5 ? 1 : 0 }).format(m / 1000)} km`;
+const dauer = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const el = (art, text, klasse) => { const e = document.createElement(art); if (text != null) e.textContent = text; if (klasse) e.className = klasse; return e; };
 
 // ---------- Einstellungen ----------
-const merk = { gebiete: [], runden: 5, km: 10, quelle: 'google', gesehen: [] };
+const merk = { gebiete: [], runden: 5, km: 10, gesehen: [] };
 try { Object.assign(merk, JSON.parse(localStorage.getItem('wobinich') || '{}')); } catch { /* ohne Speicher spielbar */ }
 let alle = [], gewaehlt = [];
 const sichere = () => {
@@ -87,35 +87,22 @@ function zeigeRunden(d = 0) {
 }
 $('weniger').onclick = () => zeigeRunden(-1);
 $('mehr').onclick = () => zeigeRunden(1);
-const quellen = [...document.querySelectorAll('[data-quelle]')];
-const zeigeQuelle = () => {
-  for (const b of quellen) b.setAttribute('aria-pressed', b.dataset.quelle === merk.quelle);
-  $('qtext').textContent = merk.quelle === 'google' ? 'Fast überall Bilder. Bleibt eines schwarz, tippe auf „Anderes Bild“.'
-    : 'Von Panoramax. Um Ulm viele, in manchen Kreisen nur wenige Bilder.';
-};
-for (const b of quellen) b.onclick = () => { merk.quelle = b.dataset.quelle; zeigeQuelle(); $('fehler').hidden = true; sichere(); };
-
 const seite = id => { for (const s of ['start', 'spiel', 'schluss']) $(s).hidden = s !== id; scrollTo(0, 0); };
 
 // ---------- Spiel ----------
-let rund, karte, kartenLage, tippNadel, spiel = null;
+let karte, kartenLage, tippNadel, spiel = null;
 const FEHLER = {
-  keine: () => merk.quelle === 'google' ? 'In diesem Gebiet gibt es keine passende Straße. Wähle ein größeres Gebiet.' : 'In diesem Gebiet gibt es zu wenige freie Bilder. Wähle Street View oder ein größeres Gebiet.',
-  server: () => 'Die Server mit den Bildern aus diesem Gebiet sind gerade nicht erreichbar. Versuche es später noch einmal oder wähle Street View.',
-  netz: () => 'Die Bildquelle antwortet nicht. Prüfe deine Verbindung und versuche es noch einmal.',
+  keine: 'In diesem Gebiet gibt es keine passende Straße. Wähle ein größeres Gebiet.',
+  netz: 'Die Straßendaten laden nicht. Prüfe deine Verbindung und versuche es noch einmal.',
 };
 
 function starte() {
   const gebiete = spielgebiete(), b = gesamtRahmen(gebiete);
   punktModus = false;
-  spiel = { gebiete, name: gebietsname(), weite: abstand([b[0], b[1]], [b[2], b[3]]), anzahl: merk.runden, runden: [], leer: [] };
-  const google = merk.quelle === 'google';
-  $('spiel').classList.toggle('sv', google);
-  spiel.sucher = google ? new StreetView(gebiete, merk.runden, merk.gesehen) : new Sucher(panoramax(), gebiete, merk.runden, g => spiel?.leer.push(g.n),
-    b => ladeBild(b.klein, b.pano, 12000).catch(() => ladeBild(b.klein, false, 12000)).then(() => true, () => false), autobahn, merk.gesehen);
+  spiel = { gebiete, name: gebietsname(), weite: abstand([b[0], b[1]], [b[2], b[3]]), anzahl: merk.runden, runden: [] };
+  spiel.sucher = new StreetView(gebiete, merk.runden, merk.gesehen);
   spiel.naechstes = holeBild(spiel);
   seite('spiel');
-  rund ||= new Rundblick($('rund'), $('foto'), $('google'));
   if (!karte) {
     karte = neueKarte('karte'); kartenLage = L.layerGroup().addTo(karte);
     karte.on('click', e => {
@@ -129,10 +116,21 @@ function starte() {
   }
   runde();
 }
+// Stoppuhr je Runde: startet, sobald das Bild da ist, und beginnt bei einem neuen Bild von vorn
+let uhrStart = 0, uhrTakt = 0;
+const sekunden = () => uhrStart ? (Date.now() - uhrStart) / 1000 : 0;
+const zeigeUhr = () => { $('zeit').textContent = dauer(sekunden()); };
+function uhr(an) {
+  clearInterval(uhrTakt);
+  if (an) { uhrStart = Date.now(); uhrTakt = setInterval(zeigeUhr, 250); }
+  else if (an === null) uhrStart = 0;
+  zeigeUhr();
+}
 const holeBild = s => { const p = s.sucher.naechstes(); p.catch(() => {}); return p; };
 
 async function runde() {
   const s = spiel;
+  uhr(null);
   Object.assign(s, { bild: null, tipp: null, geraten: false });
   tippNadel = null; kartenLage.clearLayers();
   s.gebiete.forEach(g => umriss(g, 0.06).addTo(kartenLage));
@@ -140,52 +138,36 @@ async function runde() {
   $('raten').disabled = true; $('raten').textContent = 'Tippe auf die Karte';
   $('rnr').textContent = `Runde ${s.runden.length + 1} von ${s.anzahl}`; $('rgebiet').textContent = s.name;
   $('laden').hidden = false; $('laden').textContent = 'Suche ein Bild …';
-  $('urheber').textContent = ''; $('anfang').hidden = true; $('anderes').hidden = false;
   for (const b of $('fuss').querySelectorAll('button')) b.disabled = true;
   requestAnimationFrame(() => { karte.invalidateSize({ pan: false }); karte.fitBounds(grenzen(s.gebiete), { padding: [10, 10], animate: false }); });
   try {
-    for (let v = 0; ; v++) {
-      const b = await s.naechstes;
-      if (spiel !== s) return;
-      s.naechstes = s.runden.length + 1 < s.anzahl || v ? holeBild(s) : null;
-      try { await rund.zeige(b); if (spiel !== s) return; s.bild = s.jetzt = b; merk.gesehen = [...merk.gesehen, b.ort].slice(-150); sichere(); break; }
-      catch { if (v > 4) throw new Error('netz'); s.naechstes ||= holeBild(s); }
-    }
+    const b = await s.naechstes;
+    if (spiel !== s) return;
+    s.naechstes = s.runden.length + 1 < s.anzahl ? holeBild(s) : null;
+    await zeigeBild(b);
+    if (spiel !== s) return;
+    s.bild = b; merk.gesehen = [...merk.gesehen, b.ort].slice(-150); sichere();
   } catch (e) {
     if (spiel !== s) return;
-    if (s.runden.length) { s.abbruch = (FEHLER[e.message] || FEHLER.netz)(); return auswertung(); }
+    if (s.runden.length) { s.abbruch = (FEHLER[e.message] || FEHLER.netz); return auswertung(); }
     spiel = null; seite('start'); vorschau.invalidateSize();
-    $('fehler').textContent = (FEHLER[e.message] || FEHLER.netz)(); $('fehler').hidden = false;
+    $('fehler').textContent = (FEHLER[e.message] || FEHLER.netz); $('fehler').hidden = false;
     $('fehler').scrollIntoView({ block: 'center' });
     return;
   }
   $('laden').hidden = true;
-  $('aufkarte').disabled = $('anderes').disabled = false;
-  zeigeSchritt(s);
+  uhr(true);
+  for (const b of $('fuss').querySelectorAll('button')) b.disabled = false;
 }
 
-function zeigeSchritt(s) {
-  const b = s.jetzt;
-  $('urheber').textContent = b.urheber && `© ${b.urheber}${b.lizenz ? ', ' + b.lizenz : ''}`;
-  $('anfang').hidden = b.id === s.bild.id; $('anfang').disabled = false; $('anderes').hidden = !$('anfang').hidden;
-  if (b.google) { $('anfang').hidden = false; return; }
-  $('vor').disabled = !b.vor; $('zurueck').disabled = !b.zurueck;
+// Jedes Mal ein neuer iframe, damit die Zurück-Taste nicht durch alte Bilder läuft
+function zeigeBild(b) {
+  const f = document.createElement('iframe');
+  f.title = 'Google Street View'; f.allow = 'accelerometer; gyroscope'; f.src = b.rahmen;
+  $('google').replaceChildren(f);
+  return new Promise(ja => { f.onload = ja; setTimeout(ja, 8000); });
 }
-async function schritt(ziel) {
-  const s = spiel;
-  if (!s?.bild || s.laeuft) return;
-  s.laeuft = true; $('vor').disabled = $('zurueck').disabled = true;
-  const start = s.bild;
-  try {
-    const b = typeof ziel === 'string' ? await s.sucher.quelle.lade(ziel) : ziel;
-    if (spiel === s && s.bild === start && await rund.zeige(b, true)) s.jetzt = b;
-  } catch { /* beim bisherigen Bild bleiben */ }
-  s.laeuft = false;
-  if (spiel === s && s.bild === start) zeigeSchritt(s);
-}
-$('vor').onclick = () => schritt(spiel.jetzt.vor);
-$('zurueck').onclick = () => schritt(spiel.jetzt.zurueck);
-$('anfang').onclick = () => schritt(spiel.bild);
+$('anfang').onclick = () => zeigeBild(spiel.bild);
 $('anderes').onclick = () => { spiel.naechstes ||= holeBild(spiel); runde(); };
 $('aufkarte').onclick = () => $('blatt').classList.add('offen');
 $('zubild').onclick = () => $('blatt').classList.remove('offen');
@@ -194,14 +176,16 @@ $('raten').onclick = () => {
   const s = spiel, b = s.bild;
   if (!s.tipp || s.geraten) return;
   s.geraten = true;
+  const zeit = sekunden();
+  uhr(false);
   const m = abstand(s.tipp, b.ort), p = punkte(m, s.weite);
-  s.runden.push({ meter: m, punkte: p, tipp: s.tipp, ort: b.ort, mini: b.mini, google: b.google, seite: b.seite });
+  s.runden.push({ zeit, meter: m, punkte: p, tipp: s.tipp, ort: b.ort, seite: b.seite });
   const a = [s.tipp[1], s.tipp[0]], z = [b.ort[1], b.ort[0]];
   L.polyline([a, z], { color: '#161616', weight: 3, dashArray: '6 7', interactive: false }).addTo(kartenLage);
   nadel(z, '★', true).addTo(kartenLage);
   $('blatt').className = 'offen fertig'; $('tipp').hidden = true; $('ergebnis').hidden = false;
-  $('abstand').textContent = `${meter(m)} daneben`; $('pkt').textContent = `${zahl.format(p)} von 5.000 Punkten`;
-  $('ansehen').href = b.seite; $('ansehen').textContent = b.google ? 'In Google Maps' : 'Bild im Original';
+  $('abstand').textContent = `${meter(m)} daneben`; $('pkt').textContent = `${zahl.format(p)} von 5.000 Punkten, ${dauer(zeit)} min`;
+  $('ansehen').href = b.seite;
   $('weiter').textContent = s.runden.length < s.anzahl ? 'Nächste Runde' : 'Zur Auswertung';
   setTimeout(() => { karte.invalidateSize({ pan: false }); karte.fitBounds([a, z], { padding: [50, 50], maxZoom: 16, animate: false }); }, 60);
   $('weiter').focus({ preventScroll: true });
@@ -209,27 +193,26 @@ $('raten').onclick = () => {
 $('weiter').onclick = () => spiel.runden.length < spiel.anzahl ? runde() : auswertung();
 $('ende').onclick = () => {
   if (spiel.runden.length) { if (confirm('Spiel beenden und die gespielten Runden auswerten?')) auswertung(); }
-  else { spiel = null; seite('start'); vorschau.invalidateSize(); }
+  else { uhr(null); spiel = null; seite('start'); vorschau.invalidateSize(); }
 };
 
 // ---------- Auswertung ----------
 let uebersicht, uebersichtLage;
 function auswertung() {
+  uhr(null);
   const s = spiel, r = s.runden; spiel = null;
   seite('schluss');
   $('summe').textContent = `${zahl.format(r.reduce((a, x) => a + x.punkte, 0))} Punkte`;
   $('schnitt').textContent = `${s.name}: ${r.length} ${r.length === 1 ? 'Runde' : 'Runden'}, im Schnitt ${meter(r.reduce((a, x) => a + x.meter, 0) / r.length)} daneben.` +
-    (s.leer.length ? ` Ohne Bilder: ${s.leer.join(', ')}.` : '') + (s.abbruch ? ` Früher beendet: ${s.abbruch}` : '');
+    (s.abbruch ? ` Früher beendet: ${s.abbruch}` : '');
   const { beste, schlechteste } = besteUndSchlechteste(r);
   $('extreme').replaceChildren(...(r.length > 1 ? [[beste, 'Am besten geraten', 'gut'], [schlechteste, 'Am schlechtesten geraten', 'schlecht']] : []).map(([i, titel, k]) => {
-    const d = el('div', null, `extrem ${k}`), img = new Image(), t = el('div');
-    if (r[i].mini) img.src = r[i].mini; img.alt = `Bild aus Runde ${i + 1}`;
-    t.append(el('h2', titel), el('b', `Runde ${i + 1}`), el('span', `${meter(r[i].meter)} daneben`));
-    if (r[i].mini) d.append(img); else d.classList.add('ohne');
+    const d = el('div', null, `extrem ${k}`), t = el('div');
+    t.append(el('h2', titel), el('b', `Runde ${i + 1}`), el('span', `${meter(r[i].meter)} daneben in ${dauer(r[i].zeit)} min`));
     d.append(t); return d;
   }));
   $('liste').replaceChildren(...r.map((x, i) => {
-    const li = el('li', null, r.length < 2 ? '' : i === beste ? 'gut' : i === schlechteste ? 'schlecht' : ''), a = el('a', x.google ? 'Street View' : 'Bild'), mitte = el('span', `${meter(x.meter)} `);
+    const li = el('li', null, r.length < 2 ? '' : i === beste ? 'gut' : i === schlechteste ? 'schlecht' : ''), a = el('a', 'Bild'), mitte = el('span', `${meter(x.meter)} in ${dauer(x.zeit)} min `);
     a.href = x.seite; a.target = '_blank'; a.rel = 'noopener';
     mitte.append(a);
     li.append(el(li.className ? 'em' : 'span', `${i + 1}.`), mitte, el('span', `${zahl.format(x.punkte)} Punkte`)); return li;
@@ -254,7 +237,7 @@ $('los').onclick = starte;
 async function beginn() {
   $('los').disabled = true;
   try {
-    const r = await fetch('data/gebiete.json?v=202612271508');
+    const r = await fetch('data/gebiete.json?v=202612271523');
     if (!r.ok) throw 0;
     alle = await r.json();
   } catch { $('fehler').textContent = 'Die Gebiete konnten nicht geladen werden. Lade die Seite neu.'; $('fehler').hidden = false; return; }
@@ -267,7 +250,7 @@ async function beginn() {
     gewaehlt.push(kreis([+o.lng.toFixed(5), +o.lat.toFixed(5)], merk.km)); punktModus = false; zeigeWahl();
   });
   $('radius').value = Math.max(0, RADIEN.indexOf(merk.km));
-  zeigeQuelle(); zeigeRunden(); zeigeWahl();
+  zeigeRunden(); zeigeWahl();
   $('los').disabled = false;
 }
 beginn();
