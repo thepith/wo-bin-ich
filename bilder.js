@@ -1,5 +1,5 @@
 // Orte für Google Street View (als iframe, ohne Schlüssel)
-import { imGebiet, zufallspunkt, kachel, liesKachel, abstand, flaeche } from './kern.js?v=202612271549';
+import { imGebiet, zufallspunkt, kachel, liesKachel, abstand, flaeche } from './kern.js?v=202612271604';
 
 async function hole(url) {
   for (let v = 0; v < 2; v++) {

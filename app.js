@@ -1,5 +1,5 @@
-import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js?v=202612271549';
-import { StreetView } from './bilder.js?v=202612271549';
+import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js?v=202612271604';
+import { StreetView } from './bilder.js?v=202612271604';
 
 const L = window.L, $ = id => document.getElementById(id);
 const RADIEN = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 75, 100, 150];
@@ -149,7 +149,8 @@ let uhrStart = 0, uhrTakt = 0;
 const sekunden = () => uhrStart ? (Date.now() - uhrStart) / 1000 : 0;
 function zeigeUhr() {
   const rest = Math.max(0, (spiel?.zeit || 0) - sekunden());
-  $('zeit').textContent = dauer(Math.ceil(rest)); $('zeit').className = rest <= 10 ? 'knapp' : '';
+  $('zeit').textContent = dauer(Math.ceil(rest)); 
+  $('spiel').classList.toggle('knapp', !!spiel && !spiel.geraten && rest <= Math.min(10, spiel.zeit / 3));
   if (!rest && uhrStart && spiel?.bild && !spiel.geraten) aufloesen(true);
 }
 function uhr(an) {
@@ -204,22 +205,21 @@ $('anderes').onclick = () => { spiel.naechstes ||= holeBild(spiel); runde(); };
 $('aufkarte').onclick = () => $('blatt').classList.add('offen');
 $('zubild').onclick = () => $('blatt').classList.remove('offen');
 
-// abgelaufen: Zeit vorbei, 0 Punkte, auch wenn schon eine Stelle markiert war
+// abgelaufen: Zeit vorbei. Eine schon markierte Stelle zählt als Tipp, ohne Markierung gibt es 0 Punkte
 function aufloesen(abgelaufen) {
   const s = spiel, b = s.bild;
   if (!b || s.geraten || (!abgelaufen && !s.tipp)) return;
   s.geraten = true;
-  const zeit = Math.min(sekunden(), s.zeit), tipp = abgelaufen ? null : s.tipp;
-  clearInterval(uhrTakt);
+  const zeit = Math.min(sekunden(), s.zeit), tipp = s.tipp;
+  clearInterval(uhrTakt); $('spiel').classList.remove('knapp');
   const m = tipp ? abstand(tipp, b.ort) : Infinity, p = tipp ? punkte(m, s.weite) : 0;
   s.runden.push({ zeit, meter: m, punkte: p, tipp, ort: b.ort, seite: b.seite });
   const z = [b.ort[1], b.ort[0]], a = tipp ? [tipp[1], tipp[0]] : z;
   if (tipp) L.polyline([a, z], { color: '#161616', weight: 3, dashArray: '6 7', interactive: false }).addTo(kartenLage);
-  else if (tippNadel) { tippNadel.remove(); tippNadel = null; }
   nadel(z, '★', true).addTo(kartenLage);
   $('blatt').className = 'offen fertig'; $('tipp').hidden = true; $('ergebnis').hidden = false;
   $('abstand').textContent = tipp ? `${meter(m)} daneben` : 'Zeit abgelaufen';
-  $('pkt').textContent = tipp ? `${zahl.format(p)} von 5.000 Punkten, ${dauer(zeit)} min` : '0 von 5.000 Punkten';
+  $('pkt').textContent = `${zahl.format(p)} von 5.000 Punkten` + (!tipp ? '' : abgelaufen ? ', Zeit abgelaufen' : `, ${dauer(zeit)} min`);
   $('ansehen').href = b.seite;
   $('weiter').textContent = s.runden.length < s.anzahl ? 'Nächste Runde' : 'Zur Auswertung';
   setTimeout(() => { karte.invalidateSize({ pan: false }); karte.fitBounds([a, z], { padding: [50, 50], maxZoom: tipp ? 16 : 12, animate: false }); }, 60);
@@ -286,7 +286,7 @@ $('los').onclick = starte;
 async function beginn() {
   $('los').disabled = true;
   try {
-    const r = await fetch('data/gebiete.json?v=202612271549');
+    const r = await fetch('data/gebiete.json?v=202612271604');
     if (!r.ok) throw 0;
     alle = await r.json();
   } catch { $('fehler').textContent = 'Die Gebiete konnten nicht geladen werden. Lade die Seite neu.'; $('fehler').hidden = false; return; }
