@@ -9,9 +9,10 @@ Ratespiel mit Straßenbildern für eine Person: Du siehst ein Bild und tippst au
 - **Spielgebiet:** Landkreis, kreisfreie Stadt, Bundesland oder Land. In Belgien auch Regionen und Provinzen. Dazu Punkte mit Umkreis (1 bis 150 km). Alles lässt sich kombinieren; jedes Gebiet kommt gleich oft dran. Ohne Auswahl spielst du in ganz Deutschland.
 - **Runden:** 1 bis 20.
 - **Bild:** Ziehen zum Umsehen, mit den Pfeilen gehst du weiter. Gesucht ist immer der Startpunkt, „Zum Start“ bringt dich zurück.
-- **Zeit:** Die Uhr läuft, sobald das Bild da ist, und stoppt beim Raten.
+- **Mein Standort:** Der Knopf in der Karte setzt einen Umkreis um deinen Standort. Er bleibt nur auf deinem Gerät.
+- **Zeit:** 10 Sekunden bis 5 Minuten pro Runde, voreingestellt 30 Sekunden. Der Countdown startet, sobald das Bild da ist. Läuft er ab, gibt es 0 Punkte.
 - **Street View lädt nicht:** ersetzt ein unbrauchbares Bild, ohne eine Runde zu verbrauchen, und setzt die Uhr zurück.
-- **Auswertung:** beste und schlechteste Runde (nach Abstand), alle Runden als Liste und auf der Karte.
+- **Auswertung:** beste und schlechteste Runde (nach Abstand), alle Runden als Liste und auf der Karte. Jeder Ort hat einen Link zu Street View.
 
 Pro Runde gibt es bis zu 5.000 Punkte. Wie schnell sie mit dem Abstand sinken, hängt von der Größe des Spielgebiets ab.
 

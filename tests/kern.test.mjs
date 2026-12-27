@@ -31,6 +31,7 @@ test('Abstand und Punkte', () => {
 });
 test('Beste und schlechteste Runde', () => {
   assert.deepEqual(besteUndSchlechteste([{ meter: 50 }, { meter: 9 }, { meter: 900 }]), { beste: 1, schlechteste: 2 });
+  assert.deepEqual(besteUndSchlechteste([{ meter: Infinity }, { meter: 9 }, { meter: 900 }]), { beste: 1, schlechteste: 0 }); // Zeit abgelaufen
 });
 test('Vektorkachel lesen', () => {
   const ort = [9.846, 48.4078], [x, y] = kachel(ort, 10);

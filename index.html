@@ -11,9 +11,9 @@
 <link rel="icon" href="icon.png?v=1">
 <link rel="apple-touch-icon" href="icon.png?v=1">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="stil.css?v=202612271526">
+<link rel="stylesheet" href="stil.css?v=202612271539">
 <script defer src="vendor/leaflet.js"></script>
-<script type="module" src="app.js?v=202612271526"></script>
+<script type="module" src="app.js?v=202612271539"></script>
 </head>
 <body>
 
@@ -41,6 +41,15 @@
       <button id="weniger" type="button" aria-label="Eine Runde weniger">−</button>
       <output id="runden" aria-live="polite"></output>
       <button id="mehr" type="button" aria-label="Eine Runde mehr">+</button>
+    </div>
+  </section>
+
+  <section class="reihe">
+    <h2 id="zt">Zeit pro Runde</h2>
+    <div class="zaehler" role="group" aria-labelledby="zt">
+      <button id="kuerzer" type="button" aria-label="Weniger Zeit">−</button>
+      <output id="zeitwahl" aria-live="polite"></output>
+      <button id="laenger" type="button" aria-label="Mehr Zeit">+</button>
     </div>
   </section>
 
@@ -73,7 +82,7 @@
     </div>
     <div id="ergebnis" hidden>
       <p><b id="abstand"></b> <span id="pkt"></span></p>
-      <a id="ansehen" target="_blank" rel="noopener">In Google Maps</a>
+      <a id="ansehen" target="_blank" rel="noopener">In Street View</a>
       <button id="weiter" type="button" class="haupt"></button>
     </div>
   </div>
