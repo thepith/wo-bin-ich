@@ -108,5 +108,6 @@ a { color: inherit; }
 #liste li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 54px; padding: 4px 0 4px 10px; border-left: 5px solid var(--f, transparent); border-bottom: 1px solid var(--linie); line-height: 1.2; white-space: nowrap; }
 #liste b, #liste span, #liste em { display: block; } #liste span { font-size: 14px; color: var(--leise); } #liste em { font-style: normal; font-size: 14px; font-weight: 700; color: var(--f); }
 .links { display: flex; gap: 6px; flex: none; }
-.links a, .links button { display: flex; align-items: center; min-height: 44px; padding: 4px 9px; border: 1px solid var(--linie); border-radius: 8px; background: var(--karte); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.links a { display: flex; align-items: center; min-height: 44px; padding: 4px 9px; border: 1px solid var(--linie); border-radius: 8px; background: var(--karte); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .leaflet-popup-content .links { margin-top: 8px; } .leaflet-container .leaflet-popup-content .links > * { color: #161616; background: #fff; }
+@media (max-width: 385px) { .links { gap: 4px; } .links a { padding-inline: 7px; } }
