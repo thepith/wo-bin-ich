@@ -11,51 +11,53 @@
 <link rel="icon" href="icon.png?v=1">
 <link rel="apple-touch-icon" href="icon.png?v=1">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="stil.css?v=202612271539">
+<link rel="stylesheet" href="stil.css?v=202612271545">
 <script defer src="vendor/leaflet.js"></script>
-<script type="module" src="app.js?v=202612271539"></script>
+<script type="module" src="app.js?v=202612271545"></script>
 </head>
 <body>
 
 <main id="start">
-  <div class="kopf"><img src="taube.svg?v=1" alt=""><h1 class="schild gross">Wo bin ich?</h1></div>
+  <h1 class="schild titel">Wo bin ich?</h1>
 
-  <section>
-    <h2>Spielgebiet</h2>
-    <label class="feld" for="suche">Landkreis, Stadt, Bundesland, Provinz oder Land</label>
-    <input id="suche" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="zum Beispiel Alb-Donau-Kreis" role="combobox" aria-expanded="false" aria-controls="treffer">
+  <div class="suchfeld">
+    <input id="suche" type="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Spielgebiet suchen" placeholder="Landkreis, Bundesland, Provinz, Land" role="combobox" aria-expanded="false" aria-controls="treffer">
     <div id="treffer" hidden></div>
-    <p class="leise">Mehrere Gebiete lassen sich kombinieren.</p>
-    <div id="wahl"></div>
+  </div>
+  <div id="wahl"></div>
+  <div class="kartenfeld">
     <div id="vorschau" aria-label="Karte des Spielgebiets"></div>
-    <button id="punkt" type="button" aria-pressed="false">Punkt mit Umkreis setzen</button>
-    <div id="umkreis" hidden>
-      <label class="feld" for="radius">Umkreis: <b id="radiuswert"></b></label>
-      <input id="radius" type="range" min="0" max="13" step="1">
+    <div class="drauf">
+      <button id="hier" type="button">Mein Standort</button>
+      <button id="punkt" type="button" aria-pressed="false">Punkt setzen</button>
     </div>
-  </section>
+  </div>
+  <div id="umkreis" hidden>
+    <label for="radius">Umkreis <b id="radiuswert"></b></label>
+    <input id="radius" type="range" min="0" max="13" step="1">
+  </div>
 
-  <section class="reihe">
-    <h2 id="rt">Runden</h2>
-    <div class="zaehler" role="group" aria-labelledby="rt">
-      <button id="weniger" type="button" aria-label="Eine Runde weniger">−</button>
-      <output id="runden" aria-live="polite"></output>
-      <button id="mehr" type="button" aria-label="Eine Runde mehr">+</button>
+  <div class="paar">
+    <div role="group" aria-labelledby="rt">
+      <h2 id="rt">Runden</h2>
+      <div class="zaehler">
+        <button id="weniger" type="button" aria-label="Eine Runde weniger">−</button>
+        <output id="runden" aria-live="polite"></output>
+        <button id="mehr" type="button" aria-label="Eine Runde mehr">+</button>
+      </div>
     </div>
-  </section>
-
-  <section class="reihe">
-    <h2 id="zt">Zeit pro Runde</h2>
-    <div class="zaehler" role="group" aria-labelledby="zt">
-      <button id="kuerzer" type="button" aria-label="Weniger Zeit">−</button>
-      <output id="zeitwahl" aria-live="polite"></output>
-      <button id="laenger" type="button" aria-label="Mehr Zeit">+</button>
+    <div role="group" aria-labelledby="zt">
+      <h2 id="zt">Zeit pro Runde</h2>
+      <div class="zaehler">
+        <button id="kuerzer" type="button" aria-label="Weniger Zeit">−</button>
+        <output id="zeitwahl" aria-live="polite"></output>
+        <button id="laenger" type="button" aria-label="Mehr Zeit">+</button>
+      </div>
     </div>
-  </section>
+  </div>
 
   <p id="fehler" role="alert" hidden></p>
   <button id="los" class="haupt" type="button">Spiel starten</button>
-
 </main>
 
 <div id="spiel" hidden>
@@ -89,13 +91,14 @@
 </div>
 
 <main id="schluss" hidden>
-  <div class="kopf"><img src="taube.svg?v=1" alt=""><h1 class="schild gross" id="summe" tabindex="-1"></h1></div>
+  <h1 class="schild titel" id="summe" tabindex="-1"></h1>
   <p id="schnitt"></p>
-  <div id="extreme"></div>
-  <div id="uebersicht" aria-label="Karte aller Runden"></div>
+  <div class="kartenfeld"><div id="uebersicht" aria-label="Karte aller Runden"></div></div>
   <ol id="liste"></ol>
-  <button id="nochmal" class="haupt" type="button">Noch ein Spiel</button>
-  <button id="aendern" type="button">Gebiet ändern</button>
+  <div class="paar">
+    <button id="aendern" type="button">Gebiet ändern</button>
+    <button id="nochmal" class="haupt" type="button">Noch ein Spiel</button>
+  </div>
 </main>
 
 </body>

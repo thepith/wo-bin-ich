@@ -1,5 +1,5 @@
-import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js?v=202612271539';
-import { StreetView } from './bilder.js?v=202612271539';
+import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js?v=202612271545';
+import { StreetView } from './bilder.js?v=202612271545';
 
 const L = window.L, $ = id => document.getElementById(id);
 const RADIEN = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 75, 100, 150];
@@ -28,6 +28,7 @@ function neueKarte(id) {
   m.attributionControl.setPrefix(false);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
   L.control.zoom({ position: 'topright', zoomInTitle: 'Vergrößern', zoomOutTitle: 'Verkleinern' }).addTo(m);
+  new ResizeObserver(() => m.invalidateSize({ pan: false })).observe($(id));
   return m;
 }
 const umriss = (g, fuellung) => {
@@ -40,21 +41,22 @@ const nadel = (ort, text, ziel, tippbar = false) => L.marker(ort, { icon: L.divI
 
 // ---------- Startseite ----------
 let vorschau, vorschauLage, punktModus = false;
+const RAND = { paddingTopLeft: [12, 58], paddingBottomRight: [12, 22], animate: false }; // oben liegen die Knöpfe
 function zeigeWahl(passe = true) {
   $('wahl').replaceChildren(...gewaehlt.map(g => {
     const b = el('button', g.n); b.type = 'button'; b.setAttribute('aria-label', `${g.n} entfernen`);
     b.onclick = () => { gewaehlt = gewaehlt.filter(x => x !== g); zeigeWahl(); };
     return b;
   }));
-  if (!gewaehlt.length) $('wahl').append(el('p', 'Nichts gewählt: Du spielst in ganz Deutschland.'));
+  if (!gewaehlt.length) $('wahl').append(el('p', 'Nichts gewählt: ganz Deutschland'));
   vorschauLage.clearLayers();
   for (const g of spielgebiete()) umriss(g, 0.35).addTo(vorschauLage);
-  if (passe) vorschau.fitBounds(grenzen(spielgebiete()), { padding: [14, 14], animate: false });
+  if (passe) vorschau.fitBounds(grenzen(spielgebiete()), RAND);
   const k = gewaehlt.some(g => g.mitte);
   $('umkreis').hidden = !(k || punktModus);
   $('radiuswert').textContent = `${merk.km} km`;
   $('punkt').setAttribute('aria-pressed', punktModus);
-  $('punkt').textContent = punktModus ? 'Tippe auf die Karte' : k ? 'Weiteren Punkt setzen' : 'Punkt mit Umkreis setzen';
+  $('punkt').textContent = punktModus ? 'Tippe auf die Karte' : 'Punkt setzen';
   $('fehler').hidden = true;
   sichere();
 }
@@ -98,6 +100,7 @@ function zeigeZeit(d = 0) {
 $('kuerzer').onclick = () => zeigeZeit(-1);
 $('laenger').onclick = () => zeigeZeit(1);
 
+$('hier').onclick = e => standort(e.currentTarget);
 function standort(knopf) {
   const meldung = t => { $('fehler').textContent = t; $('fehler').hidden = false; };
   if (!navigator.geolocation) return meldung('Dieser Browser kann deinen Standort nicht bestimmen.');
@@ -107,7 +110,7 @@ function standort(knopf) {
     fertig();
     gewaehlt = [...gewaehlt.filter(g => !g.hier), kreis([+c.longitude.toFixed(5), +c.latitude.toFixed(5)], merk.km, true)];
     punktModus = false; zeigeWahl(false);
-    vorschau.fitBounds(grenzen(gewaehlt.slice(-1)), { padding: [14, 14], animate: false });
+    vorschau.fitBounds(grenzen(gewaehlt.slice(-1)), RAND);
   }, e => {
     fertig();
     meldung(e.code === 1 ? 'Der Standort ist für diese Seite nicht freigegeben. Erlaube ihn in den Einstellungen deines Browsers.' : 'Dein Standort wurde nicht gefunden. Versuche es noch einmal.');
@@ -138,7 +141,6 @@ function starte() {
       if (tippNadel) tippNadel.setLatLng(o); else tippNadel = nadel(o, '').addTo(kartenLage);
       $('raten').disabled = false; $('raten').textContent = 'Hier ist es';
     });
-    new ResizeObserver(() => karte.invalidateSize({ pan: false })).observe($('karte'));
   }
   runde();
 }
@@ -193,7 +195,7 @@ async function runde() {
 // Jedes Mal ein neuer iframe, damit die Zurück-Taste nicht durch alte Bilder läuft
 function zeigeBild(b) {
   const f = document.createElement('iframe');
-  f.title = 'Google Street View'; f.allow = 'accelerometer; gyroscope'; f.src = b.rahmen;
+  f.title = 'Google Street View'; f.allow = 'accelerometer; gyroscope; magnetometer'; f.src = b.rahmen;
   $('google').replaceChildren(f);
   return new Promise(ja => { f.onload = ja; setTimeout(ja, 8000); });
 }
@@ -236,23 +238,29 @@ function auswertung() {
   uhr(null);
   const s = spiel, r = s.runden, mit = r.filter(x => x.tipp); spiel = null;
   const ergebnis = x => x.tipp ? `${meter(x.meter)} daneben, ${dauer(x.zeit)}` : 'Zeit abgelaufen';
-  const zuStreetView = (x, text) => { const a = el('a', text, 'sv'); a.href = x.seite; a.target = '_blank'; a.rel = 'noopener'; return a; };
+  const links = x => {
+    const d = el('div', null, 'links'), [lon, lat] = x.ort;
+    for (const [text, url] of [['Street View', x.seite], ['Google', `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`],
+      ['Mapy', `https://mapy.com/fnc/v1/showmap?mapset=outdoor&center=${lon},${lat}&zoom=16&marker=true`]]) {
+      const a = el('a', text); a.href = url; a.target = '_blank'; a.rel = 'noopener'; d.append(a);
+    }
+    return d;
+  };
   seite('schluss');
   $('summe').textContent = `${zahl.format(r.reduce((a, x) => a + x.punkte, 0))} Punkte`;
-  $('schnitt').textContent = `${s.name}: ${r.length} ${r.length === 1 ? 'Runde' : 'Runden'}, ${mit.length ? `im Schnitt ${meter(mit.reduce((a, x) => a + x.meter, 0) / mit.length)} daneben` : 'nie rechtzeitig geraten'}.` +
+  $('schnitt').textContent = `${mit.length ? `Im Schnitt ${meter(mit.reduce((a, x) => a + x.meter, 0) / mit.length)} daneben` : 'Nie rechtzeitig geraten'}.` +
     (mit.length && mit.length < r.length ? ` Zeit abgelaufen: ${r.length - mit.length}-mal.` : '') +
     (s.abbruch ? ` Früher beendet: ${s.abbruch}` : '');
   const { beste, schlechteste } = besteUndSchlechteste(r);
-  $('extreme').replaceChildren(...(beste !== schlechteste ? [[beste, 'Am besten geraten', 'gut'], [schlechteste, 'Am schlechtesten geraten', 'schlecht']] : []).map(([i, titel, k]) => {
-    const d = el('div', null, `extrem ${k}`), t = el('div');
-    t.append(el('h2', titel), el('b', `Runde ${i + 1}`), el('p', ergebnis(r[i])), zuStreetView(r[i], 'In Street View ansehen'));
-    d.append(t); return d;
-  }));
   $('liste').replaceChildren(...r.map((x, i) => {
-    const li = el('li', null, beste === schlechteste ? '' : i === beste ? 'gut' : i === schlechteste ? 'schlecht' : ''), mitte = el('div', ergebnis(x));
-    mitte.append(zuStreetView(x, 'In Street View ansehen'));
-    li.append(el(li.className ? 'em' : 'span', `${i + 1}.`), mitte, el('span', `${zahl.format(x.punkte)} Punkte`)); return li;
+    const art = beste === schlechteste ? '' : i === beste ? 'gut' : i === schlechteste ? 'schlecht' : '';
+    const li = el('li', null, art), text = el('div');
+    text.append(el('b', `${i + 1}. ${x.tipp ? meter(x.meter) : 'Zeit um'}`),
+      el('span', x.tipp ? `${zahl.format(x.punkte)} Punkte, ${dauer(x.zeit)}` : '0 Punkte'));
+    if (art) text.append(el('em', art === 'gut' ? 'Am besten' : 'Am schlechtesten'));
+    li.append(text, links(x)); return li;
   }));
+  $('liste').scrollTop = 0;
   if (!uebersicht) { uebersicht = neueKarte('uebersicht'); uebersichtLage = L.layerGroup().addTo(uebersicht); }
   uebersichtLage.clearLayers(); uebersicht.invalidateSize();
   s.gebiete.forEach(g => umriss(g, 0.06).addTo(uebersichtLage));
@@ -261,7 +269,7 @@ function auswertung() {
     const z = [x.ort[1], x.ort[0]]; ecken.push(z);
     // Die gelben Punkte sind antippbar und führen zu Street View
     const ziel = nadel(z, i + 1, true, true).addTo(uebersichtLage), blase = el('div', `Runde ${i + 1}: ${ergebnis(x)}`);
-    blase.append(zuStreetView(x, 'In Street View ansehen')); ziel.bindPopup(blase, { autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [66, 10] });
+    blase.append(links(x)); ziel.bindPopup(blase, { minWidth: 220, autoPanPaddingTopLeft: [10, 10], autoPanPaddingBottomRight: [66, 10] });
     if (!x.tipp) return;
     const a = [x.tipp[1], x.tipp[0]]; ecken.push(a);
     L.polyline([a, z], { color: '#161616', weight: 2, dashArray: '5 6', interactive: false }).addTo(uebersichtLage);
@@ -278,7 +286,7 @@ $('los').onclick = starte;
 async function beginn() {
   $('los').disabled = true;
   try {
-    const r = await fetch('data/gebiete.json?v=202612271539');
+    const r = await fetch('data/gebiete.json?v=202612271545');
     if (!r.ok) throw 0;
     alle = await r.json();
   } catch { $('fehler').textContent = 'Die Gebiete konnten nicht geladen werden. Lade die Seite neu.'; $('fehler').hidden = false; return; }
@@ -290,13 +298,6 @@ async function beginn() {
     const o = e.latlng.wrap();
     gewaehlt.push(kreis([+o.lng.toFixed(5), +o.lat.toFixed(5)], merk.km)); punktModus = false; zeigeWahl();
   });
-  const hier = L.control({ position: 'bottomleft' });
-  hier.onAdd = () => {
-    const b = el('button', 'Mein Standort', 'hier'); b.type = 'button';
-    L.DomEvent.disableClickPropagation(b); b.onclick = () => standort(b);
-    return b;
-  };
-  hier.addTo(vorschau);
   $('radius').value = Math.max(0, RADIEN.indexOf(merk.km));
   zeigeRunden(); zeigeZeit(); zeigeWahl();
   $('los').disabled = false;

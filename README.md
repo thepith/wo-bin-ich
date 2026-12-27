@@ -12,7 +12,7 @@ Ratespiel mit Straßenbildern für eine Person: Du siehst ein Bild und tippst au
 - **Mein Standort:** Der Knopf in der Karte setzt einen Umkreis um deinen Standort. Er bleibt nur auf deinem Gerät.
 - **Zeit:** 10 Sekunden bis 5 Minuten pro Runde, voreingestellt 30 Sekunden. Der Countdown startet, sobald das Bild da ist. Läuft er ab, gibt es 0 Punkte.
 - **Street View lädt nicht:** ersetzt ein unbrauchbares Bild, ohne eine Runde zu verbrauchen, und setzt die Uhr zurück.
-- **Auswertung:** beste und schlechteste Runde (nach Abstand), alle Runden als Liste und auf der Karte. Jeder Ort hat einen Link zu Street View.
+- **Auswertung:** beste und schlechteste Runde (nach Abstand), alle Runden als Liste und auf der Karte. Jeder Ort lässt sich in Street View, Google Maps oder Mapy öffnen.
 
 Pro Runde gibt es bis zu 5.000 Punkte. Wie schnell sie mit dem Abstand sinken, hängt von der Größe des Spielgebiets ab.
 
