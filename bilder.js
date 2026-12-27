@@ -69,8 +69,8 @@ export function mapillary(schluessel) {
 
 // Sucht zufällige Bilder. Jedes gewählte Gebiet kommt gleich oft dran.
 export class Sucher {
-  constructor(quelle, gebiete, runden, status = () => {}) {
-    Object.assign(this, { quelle, gebiete, runden, status, speicher: new Map(), lager: new Map(), reihe: [], leer: new Set(), gezogen: [] });
+  constructor(quelle, gebiete, runden, status = () => {}, pruefe = async () => true) {
+    Object.assign(this, { quelle, gebiete, runden, status, pruefe, tot: new Set(), speicher: new Map(), lager: new Map(), reihe: [], leer: new Set(), gezogen: [] });
   }
 
   kachel(k) {
@@ -122,7 +122,8 @@ export class Sucher {
 
   // Liefert { feld, pano } oder null; wirft 'keine', wenn das Gebiet nichts hergibt
   async ziehe(g, versuch) {
-    const v = await this.vorrat(g);
+    const v = { ...await this.vorrat(g) };
+    if (this.tot.size && versuch >= 20) v.nurPano = false; // 360°-Bilder liegen auf einem ausgefallenen Server
     if (v.fest) {
       const l = v.nurPano ? v.fest.pano : v.fest.alle;
       if (!l.length) throw new Error('keine');
@@ -139,7 +140,7 @@ export class Sucher {
 
   async naechstes() {
     let netz = 0;
-    for (let v = 0; v < 45; v++) {
+    for (let v = 0; v < 60; v++) {
       const offen = this.gebiete.filter(g => !this.leer.has(g));
       if (!offen.length) break;
       this.reihe = this.reihe.filter(g => !this.leer.has(g));
@@ -151,10 +152,12 @@ export class Sucher {
         const [x, y] = waehle(t.feld), r = v < 25 ? 0.0012 : 0.003;
         const box = [x - r, y - r * 0.65, x + r, y + r * 0.65].map(n => +n.toFixed(5));
         const mindest = v < 20 ? 400 : v < 35 ? 60 : 0;
-        const l = (await this.quelle.suche(box, t.pano)).filter(b => imGebiet(b.ort, g) && (!t.pano || b.pano) &&
+        const l = (await this.quelle.suche(box, t.pano)).filter(b => !this.tot.has(new URL(b.klein).host) && imGebiet(b.ort, g) && (!t.pano || b.pano) &&
           !this.gezogen.some(a => a.id === b.id || abstand(a.ort, b.ort) < mindest));
         if (!l.length) continue;
         const b = waehle(l);
+        // Bilder liegen auf vielen, teils privaten Servern: ausgefallene für dieses Spiel meiden
+        if (!await this.pruefe(b)) { this.tot.add(new URL(b.klein).host); continue; }
         this.gezogen.push(b); this.reihe.shift();
         return b;
       } catch (e) {
@@ -162,6 +165,6 @@ export class Sucher {
         else if (e.message === 'schluessel' || ++netz > 3) throw e;
       }
     }
-    throw new Error('keine');
+    throw new Error(this.tot.size ? 'server' : 'keine');
   }
 }

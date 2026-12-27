@@ -1,6 +1,6 @@
 import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js';
 import { panoramax, mapillary, Sucher } from './bilder.js';
-import { Rundblick } from './rundblick.js';
+import { Rundblick, ladeBild } from './rundblick.js';
 
 const L = window.L, $ = id => document.getElementById(id);
 const RADIEN = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 75, 100, 150];
@@ -97,6 +97,7 @@ let rund, karte, kartenLage, tippNadel, spiel = null;
 const FEHLER = {
   keine: () => `In diesem Gebiet gibt es bei ${merk.schluessel ? 'Mapillary' : 'Panoramax'} zu wenige Bilder. ${merk.schluessel ? 'Wähle ein größeres Gebiet.' : 'Wähle ein größeres Gebiet oder trage unten einen Mapillary-Schlüssel ein.'}`,
   schluessel: () => 'Mapillary nimmt den Schlüssel nicht an. Prüfe ihn unten bei der Bildquelle.',
+  server: () => 'Die Server mit den Bildern aus diesem Gebiet sind gerade nicht erreichbar. Versuche es später noch einmal oder wähle ein anderes Gebiet.',
   netz: () => 'Die Bildquelle antwortet nicht. Prüfe deine Verbindung und versuche es noch einmal.',
 };
 
@@ -104,7 +105,8 @@ function starte() {
   const gebiete = spielgebiete(), b = gesamtRahmen(gebiete);
   punktModus = false;
   spiel = { gebiete, name: gebietsname(), weite: abstand([b[0], b[1]], [b[2], b[3]]), anzahl: merk.runden, runden: [], leer: [] };
-  spiel.sucher = new Sucher(merk.schluessel ? mapillary(merk.schluessel) : panoramax(), gebiete, merk.runden, g => spiel?.leer.push(g.n));
+  spiel.sucher = new Sucher(merk.schluessel ? mapillary(merk.schluessel) : panoramax(), gebiete, merk.runden, g => spiel?.leer.push(g.n),
+    b => ladeBild(b.klein, b.pano, 12000).catch(() => ladeBild(b.klein, false, 12000)).then(() => true, () => false));
   spiel.naechstes = holeBild(spiel);
   seite('spiel');
   rund ||= new Rundblick($('rund'), $('foto'));

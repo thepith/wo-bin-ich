@@ -40,3 +40,18 @@ test('Vektorkachel lesen', () => {
   assert.equal(s.sequences[0].punkte.length, 3);
   assert.ok(abstand(s.sequences[0].punkte[0], ort) < 15);
 });
+test('Ausgefallene Bildserver werden gemieden', async () => {
+  const { Sucher } = await import('../bilder.js');
+  const g = { mitte: [10, 48.4], km: 5, bbox: kreisRahmen([10, 48.4], 5) };
+  let n = 0;
+  const bild = (host, ort, pano) => ({ id: ++n, ort, pano, klein: `https://${host}/${n}.jpg` });
+  const quelle = { suche: async b => { const o = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; return [bild('tot.de', o, true), bild('lebt.de', o, false)]; } };
+  const s = new Sucher(quelle, [g], 3, undefined, async b => !b.klein.includes('tot.de'));
+  const feld = () => [[10 + Math.random() * 0.04, 48.4 + Math.random() * 0.02]];
+  s.vorrat = async () => ({ fest: { pano: Array.from({ length: 60 }, feld), alle: Array.from({ length: 60 }, feld) }, nurPano: true });
+  for (let i = 0; i < 3; i++) assert.match((await s.naechstes()).klein, /lebt/);
+  assert.deepEqual([...s.tot], ['tot.de']);
+  const t = new Sucher(quelle, [g], 3, undefined, async () => false);
+  t.vorrat = s.vorrat;
+  await assert.rejects(t.naechstes(), /server/);
+});

@@ -10,10 +10,11 @@ void main(){
 }`;
 const GROSS = 5760; // breiter kann eine Zeichenfläche auf dem iPhone nicht sein
 
-const ladeBild = (url, cors) => new Promise((ja, nein) => {
+export const ladeBild = (url, cors, frist = 20000) => new Promise((ja, nein) => {
   const i = new Image();
   if (cors) i.crossOrigin = 'anonymous';
-  i.onload = () => ja(i); i.onerror = () => nein(new Error('bild')); i.src = url;
+  const uhr = setTimeout(() => { i.src = ''; nein(new Error('bild')); }, frist);
+  i.onload = () => { clearTimeout(uhr); ja(i); }; i.onerror = () => { clearTimeout(uhr); nein(new Error('bild')); }; i.src = url;
 });
 
 export class Rundblick {
@@ -70,7 +71,7 @@ export class Rundblick {
         else { this.gier = 0; this.nick = 0; this.blick = this.c.clientHeight > this.c.clientWidth ? 1.75 : 1.35; }
         this.bild = b;
         this.haut(img);
-        if (b.gross !== b.klein) ladeBild(b.gross, true).then(i => { if (lauf === this.lauf) this.haut(i); }).catch(() => {});
+        if (b.gross !== b.klein) ladeBild(b.gross, true, 90000).then(i => { if (lauf === this.lauf) this.haut(i); }).catch(() => {});
         return true;
       } catch (e) { if (lauf !== this.lauf) return false; }
     }
@@ -90,7 +91,7 @@ export class Rundblick {
     const passe = innen => m.getBoundsZoom(r, innen);
     m.setView([h / 2, w / 2], b.pano ? passe(true) : passe(false), { animate: false });
     m.setMinZoom(passe(false)); m.setMaxBounds(r);
-    if (b.gross !== b.klein) ladeBild(b.gross).then(() => { if (this.bild === b && this.karte === m) lage.setUrl(b.gross); }).catch(() => {});
+    if (b.gross !== b.klein) ladeBild(b.gross, false, 90000).then(() => { if (this.bild === b && this.karte === m) lage.setUrl(b.gross); }).catch(() => {});
   }
 
   male() {
