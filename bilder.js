@@ -1,5 +1,5 @@
 // Bildquellen: Panoramax (ohne Schlüssel) und Mapillary (kostenloser Schlüssel)
-import { imGebiet, zufallspunkt, kachel, kacheln, liesKachel, abstand } from './kern.js';
+import { imGebiet, zufallspunkt, kachel, kacheln, liesKachel, abstand } from './kern.js?v=202612271409';
 
 const PX = 'https://api.panoramax.xyz/api', MG = 'https://graph.mapillary.com';
 const waehle = l => l[Math.floor(Math.random() * l.length)];
@@ -9,9 +9,10 @@ async function hole(url, art = 'json') {
   for (let v = 0; ; v++) {
     try {
       r = await fetch(url, { signal: AbortSignal.timeout(20000) });
-      if (r.ok || r.status < 500) break;
+      if (r.ok || (r.status < 500 && r.status !== 429)) break;
     } catch (e) { if (v) throw new Error('netz'); }
     if (v) break;
+    await new Promise(r => setTimeout(r, 1000));
   }
   if (r.status === 204 || r.status === 404) return art === 'json' ? {} : new ArrayBuffer(0);
   if (r.status === 401 || r.status === 403 || (r.status === 400 && url.startsWith(MG))) throw new Error('schluessel');
@@ -162,7 +163,8 @@ export class Sucher {
         return b;
       } catch (e) {
         if (e.message === 'keine') { this.leer.add(g); this.status(g); }
-        else if (e.message === 'schluessel' || ++netz > 3) throw e;
+        else if (e.message === 'schluessel' || ++netz > 4) throw e;
+        else await new Promise(r => setTimeout(r, 700 * netz));
       }
     }
     throw new Error(this.tot.size ? 'server' : 'keine');

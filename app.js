@@ -1,6 +1,6 @@
-import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js';
-import { panoramax, mapillary, Sucher } from './bilder.js';
-import { Rundblick, ladeBild } from './rundblick.js';
+import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js?v=202612271409';
+import { panoramax, mapillary, Sucher } from './bilder.js?v=202612271409';
+import { Rundblick, ladeBild } from './rundblick.js?v=202612271409';
 
 const L = window.L, $ = id => document.getElementById(id);
 const RADIEN = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 75, 100, 150];
@@ -253,7 +253,7 @@ $('los').onclick = starte;
 async function beginn() {
   $('los').disabled = true;
   try {
-    const r = await fetch('data/gebiete.json');
+    const r = await fetch('data/gebiete.json?v=202612271409');
     if (!r.ok) throw 0;
     alle = await r.json();
   } catch { $('fehler').textContent = 'Die Gebiete konnten nicht geladen werden. Lade die Seite neu.'; $('fehler').hidden = false; return; }
