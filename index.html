@@ -8,17 +8,17 @@
 <meta name="theme-color" content="#ffcc00">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Wo bin ich?">
-<link rel="icon" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png?v=1">
+<link rel="apple-touch-icon" href="icon.png?v=1">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="stil.css?v=202612271523">
+<link rel="stylesheet" href="stil.css?v=202612271526">
 <script defer src="vendor/leaflet.js"></script>
-<script type="module" src="app.js?v=202612271523"></script>
+<script type="module" src="app.js?v=202612271526"></script>
 </head>
 <body>
 
 <main id="start">
-  <h1 class="schild gross">Wo bin ich?</h1>
+  <div class="kopf"><img src="taube.svg?v=1" alt=""><h1 class="schild gross">Wo bin ich?</h1></div>
 
   <section>
     <h2>Spielgebiet</h2>
@@ -52,7 +52,7 @@
 <div id="spiel" hidden>
   <div id="bild">
     <div id="google"></div>
-    <p id="laden" role="status">Suche ein Bild …</p>
+    <div id="laden" role="status"><img src="taube.svg?v=1" alt=""><p id="ladetext"></p></div>
   </div>
   <header>
     <div class="schild"><b><i id="rnr"></i><i id="zeit" role="timer" aria-label="Zeit in dieser Runde">0:00</i></b><span id="rgebiet"></span></div>
@@ -80,7 +80,7 @@
 </div>
 
 <main id="schluss" hidden>
-  <h1 class="schild gross" id="summe" tabindex="-1"></h1>
+  <div class="kopf"><img src="taube.svg?v=1" alt=""><h1 class="schild gross" id="summe" tabindex="-1"></h1></div>
   <p id="schnitt"></p>
   <div id="extreme"></div>
   <div id="uebersicht" aria-label="Karte aller Runden"></div>

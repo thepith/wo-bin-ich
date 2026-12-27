@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 188 166">
+  <defs><clipPath id="k"><path id="r" d="M108 44C108 24 122 12 138 14C154 16 163 30 160 46C158 60 166 76 163 96C159 126 132 142 102 140C80 139 64 130 48 124L8 121L13 105L54 97C84 90 107 74 108 44Z"/></clipPath></defs>
+  <path d="M98 138V160M98 160H112M118 136V160M118 160H132" fill="none" stroke="#e0533d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M157 38L180 49L157 55Z" fill="#e0533d"/>
+  <use href="#r" fill="#5b7286"/>
+  <path clip-path="url(#k)" d="M90 62Q134 78 176 56V80Q136 100 84 84Z" fill="#2f8f7b"/>
+  <path d="M132 98C128 122 98 130 68 121L32 111C64 107 86 98 100 88C116 78 134 82 132 98Z" fill="#c3d0da"/>
+  <path d="M64 106L78 122M82 99L97 122" stroke="#161616" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="141" cy="36" r="7" fill="#fff"/><circle cx="142" cy="36" r="4" fill="#161616"/>
+</svg>

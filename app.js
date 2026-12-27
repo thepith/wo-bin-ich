@@ -1,5 +1,5 @@
-import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js?v=202612271523';
-import { StreetView } from './bilder.js?v=202612271523';
+import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js?v=202612271526';
+import { StreetView } from './bilder.js?v=202612271526';
 
 const L = window.L, $ = id => document.getElementById(id);
 const RADIEN = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 75, 100, 150];
@@ -137,7 +137,7 @@ async function runde() {
   $('blatt').className = ''; $('tipp').hidden = false; $('ergebnis').hidden = true;
   $('raten').disabled = true; $('raten').textContent = 'Tippe auf die Karte';
   $('rnr').textContent = `Runde ${s.runden.length + 1} von ${s.anzahl}`; $('rgebiet').textContent = s.name;
-  $('laden').hidden = false; $('laden').textContent = 'Suche ein Bild …';
+  $('laden').hidden = false; $('ladetext').textContent = 'Suche ein Bild …';
   for (const b of $('fuss').querySelectorAll('button')) b.disabled = true;
   requestAnimationFrame(() => { karte.invalidateSize({ pan: false }); karte.fitBounds(grenzen(s.gebiete), { padding: [10, 10], animate: false }); });
   try {
@@ -237,7 +237,7 @@ $('los').onclick = starte;
 async function beginn() {
   $('los').disabled = true;
   try {
-    const r = await fetch('data/gebiete.json?v=202612271523');
+    const r = await fetch('data/gebiete.json?v=202612271526');
     if (!r.ok) throw 0;
     alle = await r.json();
   } catch { $('fehler').textContent = 'Die Gebiete konnten nicht geladen werden. Lade die Seite neu.'; $('fehler').hidden = false; return; }
