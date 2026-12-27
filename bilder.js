@@ -1,5 +1,5 @@
 // Bildquellen: Panoramax (ohne Schlüssel) und Mapillary (kostenloser Schlüssel)
-import { imGebiet, zufallspunkt, kachel, kacheln, liesKachel, abstand } from './kern.js?v=202612271409';
+import { imGebiet, zufallspunkt, kachel, kacheln, liesKachel, abstand, aufAutobahn } from './kern.js?v=202612271418';
 
 const PX = 'https://api.panoramax.xyz/api', MG = 'https://graph.mapillary.com';
 const waehle = l => l[Math.floor(Math.random() * l.length)];
@@ -18,6 +18,18 @@ async function hole(url, art = 'json') {
   if (r.status === 401 || r.status === 403 || (r.status === 400 && url.startsWith(MG))) throw new Error('schluessel');
   if (!r.ok) throw new Error('netz');
   return r[art]();
+}
+
+// Straßen aus den Vektorkarten von OpenStreetMap; VersaTiles bietet dasselbe Format als Ersatz
+const STRASSEN = [([z, x, y]) => `https://vector.openstreetmap.org/shortbread_v1/${z}/${x}/${y}.mvt`,
+  ([z, x, y]) => `https://tiles.versatiles.org/tiles/osm/${z}/${x}/${y}`];
+const strassen = new Map();
+export async function autobahn(b) {
+  const k = [14, ...kachel(b.ort, 14)], id = k.join('/');
+  if (!strassen.has(id)) strassen.set(id, hole(STRASSEN[0](k), 'arrayBuffer').catch(() => hole(STRASSEN[1](k), 'arrayBuffer'))
+    .then(p => liesKachel(p, ...k).streets || []));
+  try { return aufAutobahn(b.ort, await strassen.get(id)); }
+  catch { strassen.delete(id); return false; } // ohne Straßendaten lieber weiterspielen
 }
 
 export function panoramax() {
@@ -70,8 +82,8 @@ export function mapillary(schluessel) {
 
 // Sucht zufällige Bilder. Jedes gewählte Gebiet kommt gleich oft dran.
 export class Sucher {
-  constructor(quelle, gebiete, runden, status = () => {}, pruefe = async () => true) {
-    Object.assign(this, { quelle, gebiete, runden, status, pruefe, tot: new Set(), speicher: new Map(), lager: new Map(), reihe: [], leer: new Set(), gezogen: [] });
+  constructor(quelle, gebiete, runden, status = () => {}, pruefe = async () => true, meide = async () => false) {
+    Object.assign(this, { quelle, gebiete, runden, status, pruefe, meide, tot: new Set(), speicher: new Map(), lager: new Map(), reihe: [], leer: new Set(), gezogen: [] });
   }
 
   kachel(k) {
@@ -156,7 +168,9 @@ export class Sucher {
         const l = (await this.quelle.suche(box, t.pano)).filter(b => !this.tot.has(new URL(b.klein).host) && imGebiet(b.ort, g) && (!t.pano || b.pano) &&
           !this.gezogen.some(a => a.id === b.id || abstand(a.ort, b.ort) < mindest));
         if (!l.length) continue;
-        const b = waehle(l);
+        let b = null;
+        for (const k of l.sort(() => Math.random() - 0.5).slice(0, 6)) if (v >= 50 || !await this.meide(k)) { b = k; break; }
+        if (!b) continue;
         // Bilder liegen auf vielen, teils privaten Servern: ausgefallene für dieses Spiel meiden
         if (!await this.pruefe(b)) { this.tot.add(new URL(b.klein).host); continue; }
         this.gezogen.push(b); this.reihe.shift();

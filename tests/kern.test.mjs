@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { abstand, rahmen, kreisRahmen, imGebiet, zufallspunkt, punkte, besteUndSchlechteste, kachel, liesKachel } from '../kern.js';
+import { abstand, rahmen, kreisRahmen, imGebiet, zufallspunkt, punkte, besteUndSchlechteste, kachel, liesKachel, aufAutobahn } from '../kern.js';
 
 const alle = JSON.parse(readFileSync(new URL('../data/gebiete.json', import.meta.url)));
 for (const g of alle) g.bbox = rahmen(g.p);
@@ -54,4 +54,27 @@ test('Ausgefallene Bildserver werden gemieden', async () => {
   const t = new Sucher(quelle, [g], 3, undefined, async () => false);
   t.vorrat = s.vorrat;
   await assert.rejects(t.naechstes(), /server/);
+});
+test('Autobahn erkennen', () => {
+  const s = (kind, lat, mehr = {}) => ({ eig: { kind, ...mehr }, linien: [[[9.99, lat], [10.01, lat]]] });
+  const m = 1 / 111200, pt = [10, 48.4];
+  assert.ok(aufAutobahn(pt, [s('motorway', 48.4 + 12 * m), s('residential', 48.4 + 60 * m)]));
+  assert.ok(aufAutobahn(pt, [s('motorway', 48.4 + 12 * m), s('rail', 48.4 + 5 * m, { rail: true })]));
+  assert.ok(!aufAutobahn(pt, [s('motorway', 48.4 + 20 * m), s('track', 48.4 + 4 * m)]));
+  assert.ok(!aufAutobahn(pt, [s('motorway', 48.4 + 80 * m)]) && !aufAutobahn(pt, []));
+});
+test('Autobahnbilder werden übersprungen', async () => {
+  const { Sucher } = await import('../bilder.js');
+  const g = { mitte: [10, 48.4], km: 5, bbox: kreisRahmen([10, 48.4], 5) };
+  let n = 0;
+  const s = new Sucher({ suche: async b => ['bahn', 'dorf'].map(a => ({ id: ++n, art: a, ort: [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], pano: true, klein: 'https://a.de/1.jpg' })) },
+    [g], 5, undefined, undefined, async b => b.art === 'bahn');
+  const l = Array.from({ length: 80 }, () => [[10 + Math.random() * 0.05, 48.4 + Math.random() * 0.02]]);
+  s.vorrat = async () => ({ fest: { pano: l, alle: l }, nurPano: true });
+  for (let i = 0; i < 5; i++) assert.equal((await s.naechstes()).art, 'dorf');
+});
+test('Belgien', () => {
+  const eupen = [6.036, 50.63], gent = [3.725, 51.054];
+  assert.ok(imGebiet(eupen, nimm('Lüttich')) && imGebiet(eupen, nimm('Wallonien')) && imGebiet(eupen, nimm('Belgien')));
+  assert.ok(imGebiet(gent, nimm('Ostflandern')) && !imGebiet(gent, nimm('Wallonien')));
 });

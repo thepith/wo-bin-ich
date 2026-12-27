@@ -1,6 +1,6 @@
-import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js?v=202612271409';
-import { panoramax, mapillary, Sucher } from './bilder.js?v=202612271409';
-import { Rundblick, ladeBild } from './rundblick.js?v=202612271409';
+import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js?v=202612271418';
+import { panoramax, mapillary, autobahn, Sucher } from './bilder.js?v=202612271418';
+import { Rundblick, ladeBild } from './rundblick.js?v=202612271418';
 
 const L = window.L, $ = id => document.getElementById(id);
 const RADIEN = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 75, 100, 150];
@@ -106,7 +106,7 @@ function starte() {
   punktModus = false;
   spiel = { gebiete, name: gebietsname(), weite: abstand([b[0], b[1]], [b[2], b[3]]), anzahl: merk.runden, runden: [], leer: [] };
   spiel.sucher = new Sucher(merk.schluessel ? mapillary(merk.schluessel) : panoramax(), gebiete, merk.runden, g => spiel?.leer.push(g.n),
-    b => ladeBild(b.klein, b.pano, 12000).catch(() => ladeBild(b.klein, false, 12000)).then(() => true, () => false));
+    b => ladeBild(b.klein, b.pano, 12000).catch(() => ladeBild(b.klein, false, 12000)).then(() => true, () => false), autobahn);
   spiel.naechstes = holeBild(spiel);
   seite('spiel');
   rund ||= new Rundblick($('rund'), $('foto'));
@@ -253,11 +253,11 @@ $('los').onclick = starte;
 async function beginn() {
   $('los').disabled = true;
   try {
-    const r = await fetch('data/gebiete.json?v=202612271409');
+    const r = await fetch('data/gebiete.json?v=202612271418');
     if (!r.ok) throw 0;
     alle = await r.json();
   } catch { $('fehler').textContent = 'Die Gebiete konnten nicht geladen werden. Lade die Seite neu.'; $('fehler').hidden = false; return; }
-  for (const g of alle) { g.bbox = rahmen(g.p); g.such = glatt(g.n); }
+  for (const g of alle) { g.bbox = rahmen(g.p); g.such = glatt(`${g.n} ${g.a || ''}`); }
   gewaehlt = merk.gebiete.map(m => m.mitte ? kreis(m.mitte, m.km) : alle.find(g => g.n === m.n && g.t === m.t)).filter(Boolean);
   vorschau = neueKarte('vorschau'); vorschauLage = L.layerGroup().addTo(vorschau);
   vorschau.on('click', e => {

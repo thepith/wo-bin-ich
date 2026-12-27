@@ -76,7 +76,7 @@ export function kacheln(b, z) {
   return aus;
 }
 
-// Kleiner Leser für Mapbox Vector Tiles: { schicht: [{ eig, punkte: [[lon, lat]] }] }
+// Kleiner Leser für Mapbox Vector Tiles: { schicht: [{ eig, punkte: [[lon, lat]], linien }] }
 export function liesKachel(puffer, z, x, y) {
   const d = new Uint8Array(puffer), text = new TextDecoder(), aus = {};
   const sicht = new DataView(d.buffer, d.byteOffset, d.byteLength);
@@ -119,22 +119,47 @@ export function liesKachel(puffer, z, x, y) {
       }
     });
     (aus[name] ||= []).push(...roh.map(({ tags, geo }) => {
-      const eig = {}, pts = [];
+      const eig = {}, pts = [], linien = [];
       for (let i = 0; i < tags.length; i += 2) eig[namen[tags[i]]] = werte[tags[i + 1]];
       let i = 0, px = 0, py = 0;
       while (i < geo.length) {
         const c = geo[i++], befehl = c & 7;
         if (befehl === 7) continue;
+        if (befehl === 1) linien.push([]);
         for (let k = c >> 3; k > 0; k--) {
           const a = geo[i++], b = geo[i++];
           px += (a >> 1) ^ -(a & 1); py += (b >> 1) ^ -(b & 1);
-          if (px < 0 || py < 0 || px > extent || py > extent) continue; // Kachelrand: Nachbarkachel hat den Punkt
-          pts.push([(x + px / extent) / n * 360 - 180,
-            Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + py / extent) / n))) / RAD]);
+          const pt = [(x + px / extent) / n * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + py / extent) / n))) / RAD];
+          linien.at(-1).push(pt);
+          if (px >= 0 && py >= 0 && px <= extent && py <= extent) pts.push(pt); // Kachelrand: Nachbarkachel hat den Punkt
         }
       }
-      return { eig, punkte: pts };
+      return { eig, punkte: pts, linien };
     }));
   });
   return aus;
+}
+
+function zurLinie([lon, lat], linie) { // Meter vom Punkt zur Linie
+  const kx = 111320 * Math.cos(lat * RAD), ky = 111200;
+  let min = Infinity;
+  for (let i = 1; i < linie.length; i++) {
+    const ax = (linie[i - 1][0] - lon) * kx, ay = (linie[i - 1][1] - lat) * ky;
+    const dx = (linie[i][0] - lon) * kx - ax, dy = (linie[i][1] - lat) * ky - ay;
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+    min = Math.min(min, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return min;
+}
+
+// Autobahn (samt Auffahrt), wenn sie höchstens 35 m entfernt und näher als jede andere Straße ist.
+// Bilder von Brücken darüber oder Wegen daneben bleiben so erhalten.
+export function aufAutobahn(pt, strassen) {
+  let bahn = Infinity, andere = Infinity;
+  for (const { eig, linien } of strassen) {
+    if (eig.rail) continue;
+    const d = Math.min(...linien.map(l => zurLinie(pt, l)));
+    if (eig.kind === 'motorway') bahn = Math.min(bahn, d); else andere = Math.min(andere, d);
+  }
+  return bahn <= 35 && bahn < andere;
 }

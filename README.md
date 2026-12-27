@@ -6,7 +6,7 @@ Ratespiel mit Straßenbildern für eine Person: Du siehst ein Bild und tippst au
 
 ## Bedienung
 
-- **Spielgebiet:** Landkreis, kreisfreie Stadt, Bundesland oder Land. Dazu Punkte mit Umkreis (1 bis 150 km). Alles lässt sich kombinieren; jedes Gebiet kommt gleich oft dran. Ohne Auswahl spielst du in ganz Deutschland.
+- **Spielgebiet:** Landkreis, kreisfreie Stadt, Bundesland oder Land. In Belgien auch Regionen und Provinzen. Dazu Punkte mit Umkreis (1 bis 150 km). Alles lässt sich kombinieren; jedes Gebiet kommt gleich oft dran. Ohne Auswahl spielst du in ganz Deutschland.
 - **Runden:** 1 bis 20.
 - **Bild:** Ziehen zum Umsehen, zwei Finger zum Zoomen. Die Pfeile gehen entlang der Aufnahmestrecke. Gesucht ist immer der Startpunkt.
 - **Anderes Bild:** ersetzt ein unbrauchbares Bild, ohne eine Runde zu verbrauchen.
@@ -15,6 +15,8 @@ Ratespiel mit Straßenbildern für eine Person: Du siehst ein Bild und tippst au
 Pro Runde gibt es bis zu 5.000 Punkte. Wie schnell sie mit dem Abstand sinken, hängt von der Größe des Spielgebiets ab.
 
 ## Bilder
+
+Bilder von der Autobahn lässt das Spiel möglichst weg. Dafür vergleicht es den Aufnahmeort mit den Straßen aus OpenStreetMap ([Shortbread-Kacheln](https://shortbread-tiles.org/), Ersatz: [VersaTiles](https://versatiles.org/)).
 
 360°-Bilder haben Vorrang. Gibt es im Gebiet zu wenige davon, kommen normale Fotos dazu.
 

@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>Prüfung Autobahn-Filter</title><pre id="a">läuft …</pre>
+<script type="module">
+import { liesKachel, kachel, aufAutobahn } from '../kern.js?t=1';
+import { autobahn } from '../bilder.js?t=1';
+const aus = [], ort = [10.09, 48.455];
+for (const u of ['https://vector.openstreetmap.org/shortbread_v1/Z.mvt', 'https://tiles.versatiles.org/tiles/osm/Z']) {
+  let fund = null;
+  try {
+    const [x0, y0] = kachel(ort, 14), arten = {};
+    for (let x = x0 - 2; x <= x0 + 2; x++) for (let y = y0 - 1; y <= y0 + 1; y++) {
+      const r = await fetch(u.replace('Z', `14/${x}/${y}`)), s = liesKachel(await r.arrayBuffer(), 14, x, y).streets || [];
+      for (const f of s) { arten[f.eig.kind] = (arten[f.eig.kind] || 0) + 1; if (f.eig.kind === 'motorway' && !fund && f.punkte.length > 2) fund = f.punkte[1]; }
+    }
+    aus.push(u, JSON.stringify(arten), 'Autobahnpunkt ' + fund);
+    if (fund) aus.push('erkannt: ' + await autobahn({ ort: fund }), 'Münsterplatz Ulm erkannt: ' + await autobahn({ ort: [9.9916, 48.3984] }));
+  } catch (e) { aus.push(u, 'FEHLER ' + e); }
+}
+document.getElementById('a').textContent = aus.join('\n') + '\nfertig';
+</script></html>
