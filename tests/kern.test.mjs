@@ -103,3 +103,16 @@ test('Bilder verteilen sich über die Fläche, nicht nach Bildmenge', async () =
   console.log('Anteil Stadt', inStadt / gesamt);
   assert.ok(inStadt / gesamt < 0.2); // vorher praktisch 100 %
 });
+test('Street View: Orte auf Straßen, gleichmäßig verteilt', async () => {
+  const { StreetView } = await import('../bilder.js');
+  const alt = globalThis.fetch;
+  globalThis.fetch = async () => new Response(readFileSync(new URL('./strassen.mvt', import.meta.url)));
+  try {
+    const g = nimm('Alb-Donau-Kreis'), s = new StreetView([g], 5);
+    for (let i = 0; i < 5; i++) await s.naechstes();
+    for (const b of s.gezogen) { assert.ok(imGebiet(b.ort, g)); assert.match(b.rahmen, /svembed$/); }
+    let min = Infinity;
+    s.gezogen.forEach((a, i) => s.gezogen.slice(0, i).forEach(b => { min = Math.min(min, abstand(a.ort, b.ort)); }));
+    assert.ok(min > 3000);
+  } finally { globalThis.fetch = alt; }
+});

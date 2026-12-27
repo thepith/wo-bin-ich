@@ -1,7 +1,7 @@
-// Bildquellen: Panoramax (ohne Schlüssel) und Mapillary (kostenloser Schlüssel)
-import { imGebiet, zufallspunkt, kachel, kacheln, liesKachel, abstand, aufAutobahn, flaeche, naechstesFeld } from './kern.js?v=202612271443';
+// Bildquellen: Google Street View (als iframe) und Panoramax, beide ohne Schlüssel
+import { imGebiet, zufallspunkt, kachel, kacheln, liesKachel, abstand, aufAutobahn, flaeche, naechstesFeld } from './kern.js?v=202612271508';
 
-const PX = 'https://api.panoramax.xyz/api', MG = 'https://graph.mapillary.com';
+const PX = 'https://api.panoramax.xyz/api';
 const waehle = l => l[Math.floor(Math.random() * l.length)];
 
 async function hole(url, art = 'json') {
@@ -15,7 +15,6 @@ async function hole(url, art = 'json') {
     await new Promise(r => setTimeout(r, 1000));
   }
   if (r.status === 204 || r.status === 404) return art === 'json' ? {} : new ArrayBuffer(0);
-  if (r.status === 401 || r.status === 403 || (r.status === 400 && url.startsWith(MG))) throw new Error('schluessel');
   if (!r.ok) throw new Error('netz');
   return r[art]();
 }
@@ -24,12 +23,59 @@ async function hole(url, art = 'json') {
 const STRASSEN = [([z, x, y]) => `https://vector.openstreetmap.org/shortbread_v1/${z}/${x}/${y}.mvt`,
   ([z, x, y]) => `https://tiles.versatiles.org/tiles/osm/${z}/${x}/${y}`];
 const strassen = new Map();
+function strassenUm(ort) {
+  const k = [14, ...kachel(ort, 14)], id = k.join('/');
+  if (!strassen.has(id)) {
+    const p = hole(STRASSEN[0](k), 'arrayBuffer').catch(() => hole(STRASSEN[1](k), 'arrayBuffer')).then(p => liesKachel(p, ...k).streets || []);
+    p.catch(() => strassen.delete(id));
+    strassen.set(id, p);
+  }
+  return strassen.get(id);
+}
 export async function autobahn(b) {
-  const k = [14, ...kachel(b.ort, 14)], id = k.join('/');
-  if (!strassen.has(id)) strassen.set(id, hole(STRASSEN[0](k), 'arrayBuffer').catch(() => hole(STRASSEN[1](k), 'arrayBuffer'))
-    .then(p => liesKachel(p, ...k).streets || []));
-  try { return aufAutobahn(b.ort, await strassen.get(id)); }
-  catch { strassen.delete(id); return false; } // ohne Straßendaten lieber weiterspielen
+  try { return aufAutobahn(b.ort, await strassenUm(b.ort)); }
+  catch { return false; } // ohne Straßendaten lieber weiterspielen
+}
+
+// Straßen, auf denen Street View üblich ist (keine Autobahnen, Feld- und Fußwege)
+const FAHRBAR = new Set(['primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street']);
+
+// Street View: Zufallspunkt in der Fläche, dann die nächste Straße. Das Bild selbst lädt Google im iframe.
+export class StreetView {
+  constructor(gebiete, runden, gesehen = []) { Object.assign(this, { gebiete, runden, gesehen, gezogen: [], reihe: [], quelle: {} }); }
+
+  async naechstes() {
+    let netz = 0;
+    for (let v = 0; v < 60; v++) {
+      if (!this.reihe.length) this.reihe = this.gebiete.map(g => [Math.random(), g]).sort((a, b) => a[0] - b[0]).map(e => e[1]);
+      const g = this.reihe[0], ziel = zufallspunkt(g);
+      const weit = 0.6 * Math.sqrt(flaeche(g)) * 1000 / Math.sqrt(Math.max(3, this.runden)) * 0.93 ** v;
+      const zuNah = pt => this.gezogen.some(b => abstand(b.ort, pt) < weit) || this.gesehen.some(o => abstand(o, pt) < weit * 0.35 * 0.8 ** v);
+      if (zuNah(ziel)) continue;
+      let netzStrassen;
+      try { netzStrassen = await strassenUm(ziel); }
+      catch { if (++netz > 4) throw new Error('netz'); continue; }
+      let ort = null, min = Infinity;
+      for (const { eig, linien } of netzStrassen) {
+        if (!FAHRBAR.has(eig.kind) || eig.rail || eig.tunnel) continue;
+        for (const l of linien) for (let i = 1; i < l.length; i++) {
+          const t = Math.random(), pt = [l[i - 1][0] + t * (l[i][0] - l[i - 1][0]), l[i - 1][1] + t * (l[i][1] - l[i - 1][1])];
+          const d = abstand(pt, ziel);
+          if (d < min && imGebiet(pt, g)) { min = d; ort = pt; }
+        }
+      }
+      if (!ort) continue;
+      const [lon, lat] = ort.map(n => +n.toFixed(6));
+      const b = {
+        id: `${lat},${lon}`, ort: [lon, lat], google: true, urheber: '', lizenz: '',
+        rahmen: `https://maps.google.com/maps?layer=c&cbll=${lat},${lon}&cbp=11,${Math.floor(Math.random() * 360)},0,0,0&hl=de&output=svembed`,
+        seite: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat},${lon}`,
+      };
+      this.gezogen.push(b); this.reihe.shift();
+      return b;
+    }
+    throw new Error('keine');
+  }
 }
 
 export function panoramax() {
@@ -52,31 +98,6 @@ export function panoramax() {
     istPano: e => e.type === 'equirectangular',
     suche: async b => ((await hole(`${PX}/search?bbox=${b.join(',')}&limit=20`)).features || []).map(bild),
     lade: async url => bild(await hole(url)),
-  };
-}
-
-export function mapillary(schluessel) {
-  const t = encodeURIComponent(schluessel);
-  const felder = 'id,geometry,computed_geometry,is_pano,compass_angle,computed_compass_angle,sequence,thumb_256_url,thumb_2048_url,thumb_original_url,creator';
-  const bild = f => ({
-    id: f.id, ort: (f.computed_geometry || f.geometry).coordinates.slice(0, 2), pano: !!f.is_pano,
-    klein: f.thumb_2048_url, gross: f.thumb_original_url || f.thumb_2048_url, mini: f.thumb_256_url,
-    richtung: f.computed_compass_angle ?? f.compass_angle ?? 0,
-    urheber: `${f.creator?.username || 'unbekannt'} / Mapillary`, lizenz: 'CC-BY-SA-4.0',
-    seite: `https://www.mapillary.com/app/?pKey=${f.id}`, folge: f.sequence,
-  });
-  const folgen = {};
-  return {
-    name: 'Mapillary', zoom: 12, schicht: 'sequence', gitter: false,
-    kachelUrl: ([z, x, y]) => `https://tiles.mapillary.com/maps/vtp/mly1_public/2/${z}/${x}/${y}?access_token=${t}`,
-    istPano: e => e.is_pano === true,
-    suche: async (b, pano) => ((await hole(`${MG}/images?access_token=${t}&fields=${felder}&bbox=${b.join(',')}&limit=20${pano ? '&is_pano=true' : ''}`)).data || []).filter(f => f.thumb_2048_url).map(bild),
-    lade: async id => bild(await hole(`${MG}/${id}?access_token=${t}&fields=${felder}`)),
-    nachbarn: async b => {
-      const ids = folgen[b.folge] ||= ((await hole(`${MG}/image_ids?access_token=${t}&sequence_id=${b.folge}`)).data || []).map(i => i.id);
-      const i = ids.indexOf(b.id);
-      return i < 0 ? {} : { zurueck: ids[i - 1] || null, vor: ids[i + 1] || null };
-    },
   };
 }
 
@@ -183,7 +204,7 @@ export class Sucher {
         return b;
       } catch (e) {
         if (e.message === 'keine') { this.leer.add(g); this.status(g); }
-        else if (e.message === 'schluessel' || ++netz > 4) throw e;
+        else if (++netz > 4) throw e;
         else await new Promise(r => setTimeout(r, 700 * netz));
       }
     }

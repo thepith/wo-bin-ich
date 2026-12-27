@@ -18,8 +18,8 @@ export const ladeBild = (url, cors, frist = 20000) => new Promise((ja, nein) => 
 });
 
 export class Rundblick {
-  constructor(flaeche, foto) {
-    Object.assign(this, { c: flaeche, foto, gier: 0, nick: 0, blick: 1.35, lauf: 0, finger: new Map() });
+  constructor(flaeche, foto, google) {
+    Object.assign(this, { c: flaeche, foto, google, gier: 0, nick: 0, blick: 1.35, lauf: 0, finger: new Map() });
     this.start();
     flaeche.addEventListener('webglcontextlost', e => e.preventDefault());
     flaeche.addEventListener('webglcontextrestored', () => { this.start(); if (this.bild) this.zeige(this.bild, true); });
@@ -61,6 +61,16 @@ export class Rundblick {
   // weiter: Blickrichtung beibehalten (nach einem Schritt vor oder zurück)
   async zeige(b, weiter) {
     const lauf = ++this.lauf, alt = this.bild;
+    this.google.replaceChildren(); this.google.hidden = !b.google;
+    if (b.google) {
+      this.bild = b; this.c.hidden = this.foto.hidden = true;
+      const f = document.createElement('iframe'); // jedes Mal neu, damit die Zurück-Taste nicht durch alte Bilder läuft
+      f.title = 'Google Street View'; f.allow = 'accelerometer; gyroscope'; f.src = b.rahmen;
+      const fertig = new Promise(ja => { f.onload = ja; setTimeout(ja, 8000); });
+      this.google.append(f);
+      await fertig;
+      return lauf === this.lauf;
+    }
     const pano = b.pano && this.gl;
     if (pano) {
       try {

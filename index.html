@@ -11,9 +11,9 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="stil.css?v=202612271443">
+<link rel="stylesheet" href="stil.css?v=202612271508">
 <script defer src="vendor/leaflet.js"></script>
-<script type="module" src="app.js?v=202612271443"></script>
+<script type="module" src="app.js?v=202612271508"></script>
 </head>
 <body>
 
@@ -44,26 +44,25 @@
     </div>
   </section>
 
+  <section>
+    <h2 id="qt">Bilder</h2>
+    <div class="wahl2" role="group" aria-labelledby="qt">
+      <button type="button" data-quelle="google">Street View</button>
+      <button type="button" data-quelle="frei">Freie Bilder</button>
+    </div>
+    <p class="leise" id="qtext"></p>
+  </section>
+
   <p id="fehler" role="alert" hidden></p>
   <button id="los" class="haupt" type="button">Spiel starten</button>
 
-  <details id="quelle">
-    <summary>Bildquelle: <span id="qname"></span></summary>
-    <p>Ohne Schlüssel kommen die Bilder von Panoramax. Manche Landkreise haben dort nur wenige Bilder. Mapillary hat meist deutlich mehr, braucht aber einen kostenlosen Schlüssel:</p>
-    <ol>
-      <li>Auf <a href="https://www.mapillary.com/dashboard/developers" target="_blank" rel="noopener">mapillary.com</a> anmelden und eine Anwendung registrieren.</li>
-      <li>Das „Client Token“ kopieren (beginnt mit MLY) und hier einfügen.</li>
-    </ol>
-    <label class="feld" for="schluessel">Mapillary-Schlüssel</label>
-    <input id="schluessel" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="MLY|…">
-    <p class="leise">Bleibt auf diesem Gerät. Feld leeren, um wieder Panoramax zu nutzen.</p>
-  </details>
 </main>
 
 <div id="spiel" hidden>
   <div id="bild">
     <canvas id="rund" tabindex="0" aria-label="Rundblick, ziehen zum Umsehen"></canvas>
     <div id="foto" hidden></div>
+    <div id="google" hidden></div>
     <p id="laden" role="status">Suche ein Bild …</p>
   </div>
   <header>
