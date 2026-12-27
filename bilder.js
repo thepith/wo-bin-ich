@@ -1,5 +1,5 @@
 // Bildquellen: Panoramax (ohne Schlüssel) und Mapillary (kostenloser Schlüssel)
-import { imGebiet, zufallspunkt, kachel, kacheln, liesKachel, abstand, aufAutobahn } from './kern.js?v=202612271418';
+import { imGebiet, zufallspunkt, kachel, kacheln, liesKachel, abstand, aufAutobahn, flaeche, naechstesFeld } from './kern.js?v=202612271443';
 
 const PX = 'https://api.panoramax.xyz/api', MG = 'https://graph.mapillary.com';
 const waehle = l => l[Math.floor(Math.random() * l.length)];
@@ -82,8 +82,8 @@ export function mapillary(schluessel) {
 
 // Sucht zufällige Bilder. Jedes gewählte Gebiet kommt gleich oft dran.
 export class Sucher {
-  constructor(quelle, gebiete, runden, status = () => {}, pruefe = async () => true, meide = async () => false) {
-    Object.assign(this, { quelle, gebiete, runden, status, pruefe, meide, tot: new Set(), speicher: new Map(), lager: new Map(), reihe: [], leer: new Set(), gezogen: [] });
+  constructor(quelle, gebiete, runden, status = () => {}, pruefe = async () => true, meide = async () => false, gesehen = []) {
+    Object.assign(this, { quelle, gebiete, runden, status, pruefe, meide, gesehen, tot: new Set(), speicher: new Map(), lager: new Map(), reihe: [], leer: new Set(), taub: new Set(), gezogen: [] });
   }
 
   kachel(k) {
@@ -96,18 +96,19 @@ export class Sucher {
     return this.speicher.get(id);
   }
 
-  // Punkte mit Bildern, gebündelt in Felder von rund 700 m, damit dichte Orte nicht alles dominieren
+  // Punkte mit Bildern, gebündelt in Felder von rund 700 m: [{ ort, pano, punkte }]
   buendel(schichten, g) {
-    const pano = new Map(), alle = new Map();
+    const felder = new Map();
     for (const s of schichten) for (const f of s[this.quelle.schicht] || []) {
       const p = this.quelle.istPano(f.eig);
       for (const pt of f.punkte) {
         if (!imGebiet(pt, g)) continue;
-        const k = Math.floor(pt[0] / 0.01) + ':' + Math.floor(pt[1] / 0.0065);
-        for (const m of p ? [pano, alle] : [alle]) { if (!m.has(k)) m.set(k, []); m.get(k).push(pt); }
+        const id = `${p ? 'r' : 'f'}${Math.floor(pt[0] / 0.01)}:${Math.floor(pt[1] / 0.0065)}`;
+        if (!felder.has(id)) felder.set(id, { id, ort: pt, pano: p, punkte: [] });
+        felder.get(id).punkte.push(pt);
       }
     }
-    return { pano: [...pano.values()], alle: [...alle.values()] };
+    return [...felder.values()];
   }
 
   vorrat(g) {
@@ -121,39 +122,44 @@ export class Sucher {
 
   async baueVorrat(g) {
     const q = this.quelle, liste = kacheln(g.bbox, q.zoom);
-    if (liste.length <= 16) {
-      const b = this.buendel(await Promise.all(liste.map(k => this.kachel(k))), g);
-      return { fest: b, nurPano: b.pano.length >= Math.max(6, this.runden) };
-    }
+    if (liste.length <= 30) return { felder: this.buendel(await Promise.all(liste.map(k => this.kachel(k))), g) };
     if (!q.gitter) return {};
-    const grob = [];
+    const zellen = [];
     for (const s of await Promise.all(kacheln(g.bbox, 6).map(k => this.kachel(k))))
-      for (const f of s.grid || []) if (f.punkte.length && imGebiet(f.punkte[0], g)) grob.push(f);
-    const mit360 = grob.filter(f => f.eig.nb_360_pictures > 0), nurPano = mit360.length >= Math.max(6, this.runden);
-    return { zellen: (nurPano ? mit360 : grob).map(f => f.punkte[0]), nurPano };
+      for (const f of s.grid || []) if (f.punkte.length && imGebiet(f.punkte[0], g))
+        zellen.push({ id: 'z' + f.punkte[0], ort: f.punkte[0], pano: f.eig.nb_360_pictures > 0 });
+    return { zellen };
   }
 
-  // Liefert { feld, pano } oder null; wirft 'keine', wenn das Gebiet nichts hergibt
+  // Zufälliger Ort in der Fläche, davon das nächste Feld mit Bildern
   async ziehe(g, versuch) {
-    const v = { ...await this.vorrat(g) };
-    if (this.tot.size && versuch >= 20) v.nurPano = false; // 360°-Bilder liegen auf einem ausgefallenen Server
-    if (v.fest) {
-      const l = v.nurPano ? v.fest.pano : v.fest.alle;
-      if (!l.length) throw new Error('keine');
-      return { feld: waehle(l), pano: v.nurPano };
+    const v = await this.vorrat(g), seite = Math.sqrt(flaeche(g)) * 1000;
+    const weit = 0.6 * seite / Math.sqrt(Math.max(3, this.runden)) * 0.93 ** versuch;
+    const meiden = [...this.gezogen.map(b => ({ ort: b.ort, meter: weit })), ...this.gesehen.map(ort => ({ ort, meter: weit * 0.35, alt: true }))];
+    // 360°-Bilder nur bevorzugen, wenn sie in der Nähe des Zufallsorts liegen
+    const pano = this.tot.size && versuch >= 20 ? 0 : Math.min(0.12 * seite, 25000);
+    const wahl = (l, ziel) => naechstesFeld(l.filter(f => !this.taub.has(f.id)), ziel, meiden, pano);
+    let ziel = zufallspunkt(g);
+    if (v.felder) {
+      if (!v.felder.length) throw new Error('keine');
+      return wahl(v.felder, ziel);
     }
-    const pt = v.zellen?.length ? waehle(v.zellen) : zufallspunkt(g);
-    const b = this.buendel([await this.kachel([this.quelle.zoom, ...kachel(pt, this.quelle.zoom)])], g);
-    const nurPano = v.zellen?.length ? v.nurPano : versuch < 12;
-    const l = nurPano ? b.pano : b.alle;
-    if (!l.length) return null;
-    const nah = l.filter(f => abstand(f[0], pt) < 12000);
-    return { feld: waehle(nah.length ? nah : l), pano: nurPano };
+    let zelle = null;
+    if (v.zellen?.length) {
+      zelle = wahl(v.zellen, ziel);
+      if (!zelle) return null;
+      if (abstand(zelle.ort, ziel) > 8000) ziel = [zelle.ort[0] + (Math.random() - 0.5) * 0.1, zelle.ort[1] + (Math.random() - 0.5) * 0.07];
+    }
+    const l = this.buendel([await this.kachel([this.quelle.zoom, ...kachel(zelle?.ort || ziel, this.quelle.zoom)])], g);
+    const nah = l.filter(f => abstand(f.ort, zelle?.ort || ziel) < 12000 && (zelle || f.pano || versuch >= 12));
+    const f = wahl(nah, ziel);
+    if (!f && zelle) this.taub.add(zelle.id);
+    return f;
   }
 
   async naechstes() {
     let netz = 0;
-    for (let v = 0; v < 60; v++) {
+    for (let v = 0; v < 90; v++) {
       const offen = this.gebiete.filter(g => !this.leer.has(g));
       if (!offen.length) break;
       this.reihe = this.reihe.filter(g => !this.leer.has(g));
@@ -162,15 +168,15 @@ export class Sucher {
       try {
         const t = await this.ziehe(g, v);
         if (!t) continue;
-        const [x, y] = waehle(t.feld), r = v < 25 ? 0.0012 : 0.003;
+        const [x, y] = waehle(t.punkte), r = v < 25 ? 0.0012 : 0.003;
         const box = [x - r, y - r * 0.65, x + r, y + r * 0.65].map(n => +n.toFixed(5));
         const mindest = v < 20 ? 400 : v < 35 ? 60 : 0;
         const l = (await this.quelle.suche(box, t.pano)).filter(b => !this.tot.has(new URL(b.klein).host) && imGebiet(b.ort, g) && (!t.pano || b.pano) &&
           !this.gezogen.some(a => a.id === b.id || abstand(a.ort, b.ort) < mindest));
-        if (!l.length) continue;
+        if (!l.length) { if (v < 25 || this.tot.size) this.taub.add(t.id); continue; }
         let b = null;
-        for (const k of l.sort(() => Math.random() - 0.5).slice(0, 6)) if (v >= 50 || !await this.meide(k)) { b = k; break; }
-        if (!b) continue;
+        for (const k of l.sort((a, c) => c.pano - a.pano || Math.random() - 0.5).slice(0, 6)) if (v >= 75 || !await this.meide(k)) { b = k; break; }
+        if (!b) { this.taub.add(t.id); continue; }
         // Bilder liegen auf vielen, teils privaten Servern: ausgefallene für dieses Spiel meiden
         if (!await this.pruefe(b)) { this.tot.add(new URL(b.klein).host); continue; }
         this.gezogen.push(b); this.reihe.shift();

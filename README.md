@@ -16,9 +16,11 @@ Pro Runde gibt es bis zu 5.000 Punkte. Wie schnell sie mit dem Abstand sinken, h
 
 ## Bilder
 
+Die Orte sind gleichmäßig über die Fläche verteilt: Das Spiel würfelt einen Punkt im Gebiet und nimmt die nächste Stelle mit Bildern. Orte mit sehr vielen Bildern kommen dadurch nicht öfter dran. Zuletzt gezeigte Stellen meidet es, auch über mehrere Spiele.
+
 Bilder von der Autobahn lässt das Spiel möglichst weg. Dafür vergleicht es den Aufnahmeort mit den Straßen aus OpenStreetMap ([Shortbread-Kacheln](https://shortbread-tiles.org/), Ersatz: [VersaTiles](https://versatiles.org/)).
 
-360°-Bilder haben Vorrang. Gibt es im Gebiet zu wenige davon, kommen normale Fotos dazu.
+360°-Bilder haben Vorrang, wenn es in der Nähe des gewürfelten Punkts welche gibt. Sonst kommen normale Fotos.
 
 - [Panoramax](https://panoramax.fr/): ohne Schlüssel, in manchen Landkreisen nur wenige Bilder.
 - [Mapillary](https://www.mapillary.com/): meist mehr Bilder, braucht einen kostenlosen Schlüssel. Er bleibt auf deinem Gerät.

@@ -163,3 +163,34 @@ export function aufAutobahn(pt, strassen) {
   }
   return bahn <= 35 && bahn < andere;
 }
+
+export function flaeche(g) { // km²
+  if (g.mitte) return Math.PI * g.km ** 2;
+  let summe = 0;
+  for (const p of g.p) p.forEach((r, nr) => {
+    const kx = 111.32 * Math.cos(r[0][1] * RAD);
+    let f = 0;
+    for (let i = 1; i < r.length; i++) f += (r[i - 1][0] - r[0][0]) * (r[i][1] - r[0][1]) - (r[i][0] - r[0][0]) * (r[i - 1][1] - r[0][1]);
+    summe += (nr ? -1 : 1) * Math.abs(f / 2) * kx * 111.2;
+  });
+  return summe;
+}
+
+// Gleichmäßig über die Fläche: Es zählt, wo der Zufallspunkt landet, nicht wie viele Bilder ein Ort hat.
+// felder: [{ ort, pano }]; meiden: [{ ort, meter, alt }] (schon gezeigte Stellen, alt = früheres Spiel)
+export function naechstesFeld(felder, ziel, meiden, panoMeter) {
+  let frei = [];
+  // Wird es eng, zuerst bei früheren Spielen nachgeben, dann erst bei den Runden dieses Spiels
+  const verhaeltnis = k => { const n = [Infinity, Infinity]; for (const m of meiden) n[+!!m.alt] = Math.min(n[+!!m.alt], abstand(m.ort, k.ort) / m.meter); return n; };
+  const naehe = felder.map(verhaeltnis);
+  for (const f of [1, 0.6, 0.36, 0.2, 0.05]) for (const alt of [1, 0.6, 0.3, 0.1, 0])
+    if (!frei.length) frei = felder.filter((k, i) => naehe[i][0] >= f && naehe[i][1] >= alt);
+  if (!frei.length) frei = felder;
+  let nah = null, nahPano = null, d1 = Infinity, d2 = panoMeter;
+  for (const k of frei) {
+    const d = abstand(k.ort, ziel);
+    if (d < d1) { d1 = d; nah = k; }
+    if (k.pano && d < d2) { d2 = d; nahPano = k; }
+  }
+  return nahPano || nah;
+}

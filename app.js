@@ -1,6 +1,6 @@
-import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js?v=202612271418';
-import { panoramax, mapillary, autobahn, Sucher } from './bilder.js?v=202612271418';
-import { Rundblick, ladeBild } from './rundblick.js?v=202612271418';
+import { abstand, rahmen, kreisRahmen, gesamtRahmen, punkte, besteUndSchlechteste } from './kern.js?v=202612271443';
+import { panoramax, mapillary, autobahn, Sucher } from './bilder.js?v=202612271443';
+import { Rundblick, ladeBild } from './rundblick.js?v=202612271443';
 
 const L = window.L, $ = id => document.getElementById(id);
 const RADIEN = [1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 75, 100, 150];
@@ -9,7 +9,7 @@ const meter = m => m < 1000 ? `${Math.round(m)} m` : `${new Intl.NumberFormat('d
 const el = (art, text, klasse) => { const e = document.createElement(art); if (text != null) e.textContent = text; if (klasse) e.className = klasse; return e; };
 
 // ---------- Einstellungen ----------
-const merk = { gebiete: [], runden: 5, km: 10, schluessel: '' };
+const merk = { gebiete: [], runden: 5, km: 10, schluessel: '', gesehen: [] };
 try { Object.assign(merk, JSON.parse(localStorage.getItem('wobinich') || '{}')); } catch { /* ohne Speicher spielbar */ }
 let alle = [], gewaehlt = [];
 const sichere = () => {
@@ -106,7 +106,7 @@ function starte() {
   punktModus = false;
   spiel = { gebiete, name: gebietsname(), weite: abstand([b[0], b[1]], [b[2], b[3]]), anzahl: merk.runden, runden: [], leer: [] };
   spiel.sucher = new Sucher(merk.schluessel ? mapillary(merk.schluessel) : panoramax(), gebiete, merk.runden, g => spiel?.leer.push(g.n),
-    b => ladeBild(b.klein, b.pano, 12000).catch(() => ladeBild(b.klein, false, 12000)).then(() => true, () => false), autobahn);
+    b => ladeBild(b.klein, b.pano, 12000).catch(() => ladeBild(b.klein, false, 12000)).then(() => true, () => false), autobahn, merk.gesehen);
   spiel.naechstes = holeBild(spiel);
   seite('spiel');
   rund ||= new Rundblick($('rund'), $('foto'));
@@ -142,7 +142,7 @@ async function runde() {
       const b = await s.naechstes;
       if (spiel !== s) return;
       s.naechstes = s.runden.length + 1 < s.anzahl || v ? holeBild(s) : null;
-      try { await rund.zeige(b); if (spiel !== s) return; s.bild = s.jetzt = b; break; }
+      try { await rund.zeige(b); if (spiel !== s) return; s.bild = s.jetzt = b; merk.gesehen = [...merk.gesehen, b.ort].slice(-150); sichere(); break; }
       catch { if (v > 4) throw new Error('netz'); s.naechstes ||= holeBild(s); }
     }
   } catch (e) {
@@ -253,7 +253,7 @@ $('los').onclick = starte;
 async function beginn() {
   $('los').disabled = true;
   try {
-    const r = await fetch('data/gebiete.json?v=202612271418');
+    const r = await fetch('data/gebiete.json?v=202612271443');
     if (!r.ok) throw 0;
     alle = await r.json();
   } catch { $('fehler').textContent = 'Die Gebiete konnten nicht geladen werden. Lade die Seite neu.'; $('fehler').hidden = false; return; }
