@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wo bin ich?</title>
+<meta name="description" content="Straßenbilder raten in deinem Landkreis, Bundesland, Land oder Umkreis.">
+<meta name="theme-color" content="#ffcc00">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wo bin ich?">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="stil.css">
+<script defer src="vendor/leaflet.js"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+
+<main id="start">
+  <h1 class="schild gross">Wo bin ich?</h1>
+
+  <section>
+    <h2>Spielgebiet</h2>
+    <label class="feld" for="suche">Landkreis, Stadt, Bundesland oder Land</label>
+    <input id="suche" type="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="zum Beispiel Alb-Donau-Kreis" role="combobox" aria-expanded="false" aria-controls="treffer">
+    <div id="treffer" hidden></div>
+    <p class="leise">Mehrere Gebiete lassen sich kombinieren.</p>
+    <div id="wahl"></div>
+    <div id="vorschau" aria-label="Karte des Spielgebiets"></div>
+    <button id="punkt" type="button" aria-pressed="false">Punkt mit Umkreis setzen</button>
+    <div id="umkreis" hidden>
+      <label class="feld" for="radius">Umkreis: <b id="radiuswert"></b></label>
+      <input id="radius" type="range" min="0" max="13" step="1">
+    </div>
+  </section>
+
+  <section class="reihe">
+    <h2 id="rt">Runden</h2>
+    <div class="zaehler" role="group" aria-labelledby="rt">
+      <button id="weniger" type="button" aria-label="Eine Runde weniger">−</button>
+      <output id="runden" aria-live="polite"></output>
+      <button id="mehr" type="button" aria-label="Eine Runde mehr">+</button>
+    </div>
+  </section>
+
+  <p id="fehler" role="alert" hidden></p>
+  <button id="los" class="haupt" type="button">Spiel starten</button>
+
+  <details id="quelle">
+    <summary>Bildquelle: <span id="qname"></span></summary>
+    <p>Ohne Schlüssel kommen die Bilder von Panoramax. Manche Landkreise haben dort nur wenige Bilder. Mapillary hat meist deutlich mehr, braucht aber einen kostenlosen Schlüssel:</p>
+    <ol>
+      <li>Auf <a href="https://www.mapillary.com/dashboard/developers" target="_blank" rel="noopener">mapillary.com</a> anmelden und eine Anwendung registrieren.</li>
+      <li>Das „Client Token“ kopieren (beginnt mit MLY) und hier einfügen.</li>
+    </ol>
+    <label class="feld" for="schluessel">Mapillary-Schlüssel</label>
+    <input id="schluessel" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="MLY|…">
+    <p class="leise">Bleibt auf diesem Gerät. Feld leeren, um wieder Panoramax zu nutzen.</p>
+  </details>
+</main>
+
+<div id="spiel" hidden>
+  <div id="bild">
+    <canvas id="rund" tabindex="0" aria-label="Rundblick, ziehen zum Umsehen"></canvas>
+    <div id="foto" hidden></div>
+    <p id="laden" role="status">Suche ein Bild …</p>
+  </div>
+  <header>
+    <div class="schild"><b id="rnr"></b><span id="rgebiet"></span></div>
+    <button id="ende" type="button">Beenden</button>
+  </header>
+  <div id="fuss">
+    <div id="urheber"></div>
+    <div class="knoepfe">
+      <button id="zurueck" type="button" aria-label="Ein Bild zurück">←</button>
+      <button id="vor" type="button" aria-label="Ein Bild weiter">→</button>
+      <button id="anfang" type="button" hidden>Zum Start</button>
+      <button id="anderes" type="button">Anderes Bild</button>
+      <button id="aufkarte" type="button" class="haupt">Karte</button>
+    </div>
+  </div>
+  <div id="blatt">
+    <div id="karte" aria-label="Karte zum Raten"></div>
+    <div id="tipp">
+      <button id="zubild" type="button">Zum Bild</button>
+      <button id="raten" type="button" class="haupt" disabled>Tippe auf die Karte</button>
+    </div>
+    <div id="ergebnis" hidden>
+      <p><b id="abstand"></b> <span id="pkt"></span></p>
+      <a id="ansehen" target="_blank" rel="noopener">Bild im Original</a>
+      <button id="weiter" type="button" class="haupt"></button>
+    </div>
+  </div>
+</div>
+
+<main id="schluss" hidden>
+  <h1 class="schild gross" id="summe" tabindex="-1"></h1>
+  <p id="schnitt"></p>
+  <div id="extreme"></div>
+  <div id="uebersicht" aria-label="Karte aller Runden"></div>
+  <ol id="liste"></ol>
+  <button id="nochmal" class="haupt" type="button">Noch ein Spiel</button>
+  <button id="aendern" type="button">Gebiet ändern</button>
+</main>
+
+</body>
+</html>
